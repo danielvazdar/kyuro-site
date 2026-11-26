@@ -1,0 +1,161 @@
+---
+/**
+ * /about/ — "Kako radimo", a real page (Daniel, 2026-08-05: every menu item has its own
+ * page except this one, which pointed back at a homepage section).
+ *
+ * Merges the process ladder with the old "O nama": how an engagement runs, then who is
+ * behind it — headshot, background, and what makes the practice different. The steps come
+ * from the shared dictionary so this page and the homepage can never tell two stories.
+ *
+ * ⛔ WORDING IS DANIEL'S — the prose below is a draft for his pass, like the rest.
+ */
+import Base from "../../layouts/Base.astro";
+import { callUrl } from "../../config";
+import { getLang, useCopy, withEmphasis } from "../../i18n";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+---
+
+<Base
+  title="Kako izgleda projekt automatizacije — Kyuro"
+  description="Kako izgleda suradnja s Kyurom, od prvog razgovora do predaje gotovog sustava, i tko stoji iza cijelog procesa."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">Kako radimo</span>
+        <h1 class="display">Prvo razumijemo proces. Tek onda gradimo.</h1>
+        <p class="lede" set:html={withEmphasis(t.home.process.intro)} />
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{t.home.process.head}</h2>
+          <span class="k">{t.home.process.kicker}</span>
+        </div>
+        <ol class="steps">
+          {
+            t.home.process.steps.map((step) => (
+              <li>
+                <h3>{step.name}</h3>
+                <p>{step.desc}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section--raised" id="onama">
+      <div class="wrap">
+        <div class="about-grid">
+          <figure class="about-photo">
+            <img
+              src="/daniel.jpg"
+              alt="Daniel Vazdar, osnivač Kyura"
+              width="720"
+              height="1080"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>
+              <b>Daniel Vazdar</b>
+              <span>osnivač</span>
+            </figcaption>
+          </figure>
+
+          <div class="prose">
+            <span class="eyebrow">Tko stoji iza Kyura</span>
+            <h2>Razgovarate izravno s osobom koja izrađuje sustav</h2>
+            <p>
+              Kyuro vodi Daniel Vazdar, inženjer iz Osijeka koji osobno analizira, izrađuje i
+              dokumentira svaki sustav. Prije Kyura radio je na API integracijama, web
+              infrastrukturi i vlastitim sustavima koji se svakodnevno koriste u produkciji.
+            </p>
+            <h2>Zašto ne počinjemo izradom</h2>
+            <p>
+              Naziv Kyuro dolazi od latinskog <em>curo</em> — brinuti se, posvetiti se. Briga
+              dolazi prije izrade: najskuplja pogreška nije loše izraditi sustav, nego izraditi
+              nešto što ne rješava pravi problem. Zato svaka suradnja počinje analizom jednog
+              procesa: kako danas izgleda, gdje zapinje i koji dio uopće ima smisla preuzeti
+              softverom.
+            </p>
+            <p>
+              Kyuro je namjerno mali. Nema prodajnog tima ni posrednika između razgovora i
+              izrade. Opseg i cijena potvrđuju se prije početka, a ako softver nije pravo
+              rješenje, to ćete čuti već na prvom razgovoru.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="display">Krenimo od jednog konkretnog procesa.</h2>
+        <p>
+          Na besplatnom razgovoru prolazimo kroz to kako proces danas izgleda, gdje zapinje i ima li ga
+          smisla rješavati softverom.
+        </p>
+        <a
+          class="btn btn-primary"
+          href={callUrl(lang)}
+          rel="noopener noreferrer"
+          data-umami-event="cta-call">Dogovorite besplatan razgovor</a
+        >
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .about-grid {
+    display: grid;
+    gap: clamp(1.8rem, 4vw, 3.2rem);
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  @media (max-width: 760px) {
+    .about-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-photo {
+      max-width: 260px;
+    }
+  }
+
+  .about-photo img {
+    width: 100%;
+    /* Without this the width/height ATTRIBUTES win: the box narrows to the column but
+       keeps its 1080px attribute height, stretching the portrait 2.4x vertically. Found
+       by measuring the rendered box (260x1080) in QA, not by eyeballing the page. */
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid var(--line-soft);
+  }
+
+  .about-photo figcaption {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.7rem;
+  }
+
+  .about-photo b {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 620;
+  }
+
+  .about-photo span {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+</style>

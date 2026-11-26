@@ -1,0 +1,6 @@
+Contact: mailto:hello@kyuro.tech?subject=SIGURNOST
+Contact: tel:+385976124852
+Expires: 2027-09-19T00:00:00.000Z
+Preferred-Languages: hr, en
+Canonical: https://kyuro.tech/.well-known/security.txt
+Policy: https://kyuro.tech/security/#prijava

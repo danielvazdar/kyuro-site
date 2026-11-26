@@ -1,0 +1,65 @@
+---
+import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+import { workCover } from "./workCovers";
+
+// The /work listing, both languages. Language comes from the URL; the case studies
+// come from the matching content folder.
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+
+const posts = (await getCollection("work", (entry) => isEntryFor(entry.id, lang))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+---
+
+<Base title={t.workPage.index.metaTitle} description={t.workPage.index.metaDescription}>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">{t.workPage.index.eyebrow}</span>
+        <h1 class="display">{t.workPage.index.head}</h1>
+        <p class="lede">{t.workPage.index.lede}</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap work-grid">
+        {
+          posts.map((p) => (
+            <a class="card" href={path(`/work/${entrySlug(p.id)}/`, lang)}>
+              {workCover(entrySlug(p.id)) && (
+                <Image
+                  class="card-thumb"
+                  src={workCover(entrySlug(p.id))!}
+                  alt=""
+                  widths={[420, 840]}
+                  sizes="(max-width: 720px) 100vw, 420px"
+                  loading="lazy"
+                />
+              )}
+              <span class="k">{p.data.kicker}</span>
+              <h3>{p.data.title}</h3>
+              <p>{p.data.summary}</p>
+              <span class="more">{t.home.work.readMore}</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  /* Bleed the thumbnail to the card edges: cancel the card's 1.4rem padding and
+     round only the top corners to match the card's 8px radius. */
+  .card :global(.card-thumb) {
+    display: block;
+    width: calc(100% + 2.8rem);
+    height: auto;
+    margin: -1.4rem -1.4rem 1.1rem;
+    border-radius: 7px 7px 0 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+</style>

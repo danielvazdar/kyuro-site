@@ -1,0 +1,214 @@
+---
+/**
+ * /platforme/ — ONE page for all of them.
+ *
+ * Collapsed from 30 subpages on 2026-08-05 (Daniel: *"do we really need seperate sub-page
+ * for each Platform??"*). A platform subpage earns its keep in exactly one way — somebody
+ * searching "n8n automatizacija" lands on it — and Kyuro's traffic is Meta ads pointed at
+ * the homepage and /anketa. So those pages were 60 files to keep true, returning nothing for
+ * months. Same information, two files.
+ *
+ * The stack table stays at the top and becomes the jump menu: its links point at anchors on
+ * this page rather than at pages of their own, so a long page is still navigable.
+ *
+ * ⛔ NO "how we connect" details (Daniel, 2026-08-05: "We want to gatekeep a little bit.
+ * Why would I tell everyone how I do my business"). The access/credential mechanics used
+ * to be printed under every platform; they are HIS to explain on a call, not the page's.
+ * The supported-systems rule still governs what gets accepted — it just is not published.
+ */
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import StackTable from "./StackTable.astro";
+import PlatformLogo from "./PlatformLogo.astro";
+import { callUrl } from "../config";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+
+const entries = (await getCollection("platforms", (e) => isEntryFor(e.id, lang))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+// Grouped in the same order the stack table uses, so the page reads in the order the table
+// promises. A group present in the content but missing from stack.groups would otherwise
+// vanish silently.
+const groups = t.stack.groups
+  .map((group) => ({
+    group,
+    items: entries.filter((e) => e.data.groupKey === group.key),
+  }))
+  .filter((row) => row.items.length > 0);
+---
+
+<Base title={t.platformPage.hubMetaTitle} description={t.platformPage.hubMetaDescription}>
+  <main>
+    <header class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">{t.platformPage.kicker}</span>
+        <h1 class="display">{t.platformPage.hubHeading}</h1>
+        <p class="lede">{t.platformPage.hubIntro}</p>
+      </div>
+    </header>
+
+    <StackTable />
+
+    {
+      groups.map(({ group, items }) => (
+        <section class="section plat-group">
+          <div class="wrap">
+            <div class="section-head">
+              <h2>{group.name}</h2>
+            </div>
+
+            {items.map((entry) => (
+              <article class="plat" id={entrySlug(entry.id)}>
+                <div class="plat-head">
+                  <PlatformLogo logo={entry.data.logo} name={entry.data.name} />
+                  <div>
+                    <h3>{entry.data.name}</h3>
+                    <p class="plat-sub">{entry.data.hero.sub}</p>
+                  </div>
+                </div>
+
+                <ul class="plat-builds">
+                  {entry.data.builds.map((item) => (
+                    <li>
+                      <span class="ind-check" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m4 12 5.5 5.5L20 7" />
+                        </svg>
+                      </span>
+                      <div>
+                        <h4>{item.title}</h4>
+                        <p>{item.desc}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+              </article>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+
+    {/* ONE trust block for the whole page. The first version printed per-platform access
+        mechanics and Daniel had it removed; the second removed the section entirely and
+        that was ALSO wrong — "I did not say to just remove the statement, but to reword."
+        So: the standard is stated, the method is not. Never expand this back into keys,
+        scopes or data flows. */}
+    <section class="section">
+      <div class="wrap">
+        <div class="plat-trust">
+          <h2>{t.platformPage.accessHead}</h2>
+          <p>{t.platformPage.accessBody}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="display">{t.home.ctaBand.title}</h2>
+        <p>{t.home.ctaBand.body}</p>
+        <a
+          class="btn btn-primary"
+          href={callUrl(lang)}
+          rel="noopener noreferrer"
+          data-umami-event="cta-call">{t.home.ctaBand.cta}</a
+        >
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .plat-trust {
+    max-width: 46rem;
+    margin-inline: auto;
+    text-align: center;
+    padding: clamp(1.6rem, 3.5vw, 2.4rem);
+    border-radius: 14px;
+    background: var(--bg-inset);
+    color: var(--c-ink);
+  }
+
+  .plat-trust h2 {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 620;
+    font-size: 1.3rem;
+    margin-bottom: 0.7rem;
+    color: var(--accent-bright);
+  }
+
+  .plat-trust p {
+    color: var(--c-muted);
+  }
+
+  .plat-group {
+    padding-block: clamp(2rem, 5vw, 3rem);
+  }
+
+  .plat {
+    padding-block: clamp(1.6rem, 3vw, 2.2rem);
+    border-top: 1px solid var(--line-soft);
+    /* An anchored jump must not land the heading under the sticky header. */
+    scroll-margin-top: 5rem;
+  }
+
+  .plat-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .plat-head h3 {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 620;
+    font-size: 1.25rem;
+  }
+
+  .plat-sub {
+    color: var(--muted);
+    margin-top: 0.35rem;
+    max-width: var(--measure);
+  }
+
+  .plat-builds {
+    list-style: none;
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    margin-bottom: 1.2rem;
+  }
+
+  .plat-builds li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .plat-builds h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+  }
+
+  .plat-builds p {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+</style>

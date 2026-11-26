@@ -1,0 +1,85 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../config";
+
+/**
+ * ⚠ DRAFT — English twin of /refunds; keep in step. Not reviewed by a lawyer.
+ * The two differ on purpose since 2026-10-20: English has no Blueprint (no paid diagnosis).
+ */
+const updated = "20 October 2026";
+---
+
+<Base
+  title="Refunds — Kyuro"
+  description="When Kyuro refunds: what happens before you order, fixed-price builds, money-back guarantees, cancelling before delivery, and maintenance."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">Refunds</span>
+        <h1 class="display">When we refund, and when we don't.</h1>
+        <p class="lede">
+          Up front and in plain words. We only work with businesses, so the consumer 14-day right
+          of withdrawal doesn't apply. That's why the rules are written here and in every order.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2>Before you order</h2>
+        <ul>
+          <li>
+            We start with a free call, then put the scope in writing and agree on a fixed price for
+            the project.
+          </li>
+          <li>Nothing is paid before you approve the written scope and fixed price in an order.</li>
+        </ul>
+
+        <h2>Builds to order</h2>
+        <ul>
+          <li>
+            The payment schedule is in the order. If it isn't: 50% on signing, 50% once you
+            accept the delivery.
+          </li>
+          <li>
+            <strong>Cancelling before acceptance</strong> is possible with 14 days' written
+            notice. You pay for work done so far, receive what's been built in usable form, and
+            we refund the rest of what you paid.
+          </li>
+          <li>
+            <strong>If the delivery doesn't meet the acceptance criteria</strong> in the order, we
+            fix it at no charge. Faults within 30 days of acceptance are also fixed free. The
+            warranty means a fix, not a refund.
+          </li>
+        </ul>
+
+        <h2>Money-back guarantee</h2>
+        <p>
+          Some smaller jobs and pilots carry a <strong>money-back guarantee</strong> in the order,
+          with a condition you can check yourself (for example: "the file doesn't import into your
+          software"). If the condition isn't met, we refund in full. It applies only when written
+          into the order.
+        </p>
+
+        <h2>Maintenance</h2>
+        <ul>
+          <li>Agreed for one year, paid in advance. No automatic renewal.</li>
+          <li>A started maintenance year isn't refunded if you stop using it.</li>
+          <li>If we stop providing maintenance, we refund the unused months pro rata.</li>
+        </ul>
+
+        <h2>How refunds are paid</h2>
+        <p>
+          To the account the payment came from, within <strong>8 days</strong> of a written request
+          or cancellation, with a credit note. Send requests to{" "}
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+        </p>
+
+        <p>
+          If this page and your signed order differ, the order applies. Last updated: {updated}
+        </p>
+      </div>
+    </section>
+  </main>
+</Base>

@@ -1,0 +1,77 @@
+---
+/**
+ * Icons for the four services. Hand-drawn inline SVG rather than a library: four icons
+ * do not justify a dependency, and inline means they inherit colour and need no request.
+ *
+ * Decorative — the service name next to them carries the meaning, so they are hidden
+ * from assistive technology rather than given invented labels.
+ *
+ * Drawn on a 24×24 grid, stroke-only, 1.6 weight, round caps. Keep new icons to that
+ * spec or the set stops looking like a set — which is the whole point of having one.
+ */
+interface Props {
+  name: "loop" | "link" | "panel" | "chart";
+}
+
+const { name } = Astro.props;
+---
+
+<svg
+  class="svc-icon-svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.6"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  {
+    /* Work that repeats, now running on its own */
+    name === "loop" && (
+      <>
+        <path d="M4 12a8 8 0 0 1 8-8 8 8 0 0 1 6.9 4" />
+        <path d="M20 12a8 8 0 0 1-8 8 8 8 0 0 1-6.9-4" />
+        <path d="M19 3v5h-5" />
+        <path d="M5 21v-5h5" />
+      </>
+    )
+  }
+  {
+    /* Two systems finally connected */
+    name === "link" && (
+      <>
+        <circle cx="6.5" cy="17.5" r="2.5" />
+        <circle cx="17.5" cy="6.5" r="2.5" />
+        <path d="M8.6 15.4 15.4 8.6" />
+        <path d="M17.5 12v3a2.5 2.5 0 0 1-2.5 2.5h-3" />
+      </>
+    )
+  }
+  {
+    /* A small internal tool */
+    name === "panel" && (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M3 9h18" />
+        <path d="M9 9v11" />
+        <path d="M12.5 13h5" />
+        <path d="M12.5 16.5h3" />
+      </>
+    )
+  }
+  {
+    /* Spend traced back to what it produced */
+    name === "chart" && (
+      <>
+        <path d="M4 20V10" />
+        <path d="M10 20V4" />
+        <path d="M16 20v-7" />
+        <path d="M4 20h17" />
+        <path d="m14 8 3-3 3 3" />
+        <path d="M17 5v5" />
+      </>
+    )
+  }
+</svg>

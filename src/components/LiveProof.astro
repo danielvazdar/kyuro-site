@@ -1,0 +1,209 @@
+---
+/**
+ * "Uspjeh mjerimo u tjednima" — the proof strip Daniel picked from ayautomate.com
+ * (2026-08-05: *"I especially like how they showed the workflows — the three video
+ * boxes"*). Their layout, reproduced: a heading with italic emphasis, an intro, then
+ * three boxes in a row, each a looping screen recording under a label, a green **Live**
+ * badge, and a one-line caption.
+ *
+ * ★ It shipped DARK until 2026-08-05, because the strip's force was the word "Live" over
+ * footage of a system that really runs — a claim of fact that three empty boxes cannot
+ * make. Footage never arrived and cannot be bought: n8n, Make and Anthropic license
+ * logos, not marketing video, and using a competitor's clips would put someone else's
+ * work on the page as ours. So each slot now falls back to a DRAWING (`ProofAnimation`),
+ * and the claim was lowered to match the artwork — the badge no longer says the system
+ * is running live, and the captions describe what the drawing shows.
+ *
+ * A real file still wins: drop `n8n.webm` into `public/proof/` and that slot becomes the
+ * recording with no code change. Recordings are muted, looping and `playsinline` — they
+ * are illustration, not media the visitor came to play — and are held back from anyone
+ * who asked for reduced motion.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { getLang, useCopy } from "../i18n";
+import ProofAnimation from "./ProofAnimation.astro";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const p = t.proof;
+
+/** Recordings win over stills when both are present. */
+const VIDEO_EXT = [".webm", ".mp4"] as const;
+const IMAGE_EXT = [".avif", ".webp", ".png", ".jpg", ".jpeg"] as const;
+
+const PROOF_DIR = path.join(process.cwd(), "public", "proof");
+
+/** The first extension that exists on disk, or null when the slot is still empty. */
+function resolveAsset(name: string): { src: string; kind: "video" | "image" } | null {
+  for (const ext of VIDEO_EXT) {
+    if (fs.existsSync(path.join(PROOF_DIR, name + ext))) {
+      return { src: `/proof/${name}${ext}`, kind: "video" };
+    }
+  }
+  for (const ext of IMAGE_EXT) {
+    if (fs.existsSync(path.join(PROOF_DIR, name + ext))) {
+      return { src: `/proof/${name}${ext}`, kind: "image" };
+    }
+  }
+  return null;
+}
+
+const boxes = p.items.map((item) => ({ item, asset: resolveAsset(item.asset) }));
+---
+
+{
+  boxes.length > 0 && (
+    <section class="section proof" id="proof">
+      <div class="wrap">
+        <div class="proof-head">
+          <span class="eyebrow">{p.kicker}</span>
+          <h2 class="display proof-title">
+            {p.headingLead} <em>{p.headingEm}</em>
+          </h2>
+          <p class="proof-intro">{p.intro}</p>
+        </div>
+
+        <ul class="proof-boxes">
+          {boxes.map(({ item, asset }) => (
+            <li class="proof-box">
+              <div class="proof-media">
+                {asset === null ? (
+                  <ProofAnimation kind={item.asset} label={item.alt} />
+                ) : asset.kind === "video" ? (
+                  <video src={asset.src} muted loop playsinline preload="metadata" aria-label={item.alt} />
+                ) : (
+                  <img src={asset.src} alt={item.alt} loading="lazy" decoding="async" />
+                )}
+              </div>
+              <div class="proof-meta">
+                <span class="proof-label">{item.label}</span>
+                <span class="proof-live">{p.liveBadge}</span>
+              </div>
+              <p class="proof-caption">{item.caption}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .proof-head {
+    max-width: 60ch;
+    margin-bottom: 2.4rem;
+  }
+
+  .proof-title {
+    font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+    text-wrap: balance;
+    margin: 0.9rem 0 0.9rem;
+  }
+
+  .proof-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .proof-intro {
+    color: var(--muted);
+  }
+
+  .proof-boxes {
+    list-style: none;
+    display: grid;
+    gap: 1.4rem;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+
+  .proof-box {
+    display: flex;
+    flex-direction: column;
+    padding: 0.85rem;
+    border-radius: 12px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-soft);
+  }
+
+  /* Reserves the box's height before the asset loads, so the row cannot reflow.
+     4:3 rather than 16:10 (Daniel, 2026-08-05: "a bit bigger") — the drawings gain
+     about a quarter more height at the same column width. */
+  .proof-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--line) 40%, transparent);
+  }
+
+  .proof-media :is(video, img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .proof-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 0.85rem;
+  }
+
+  .proof-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  /* A quiet label, not the amber "live" pill it used to be — an illustration should not
+     wear the badge of a running system. */
+  .proof-live {
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--line) 40%, transparent);
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .proof-caption {
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+</style>
+
+<script>
+  /*
+   * `autoplay` on the element itself would start the loops before this runs, so the
+   * markup opts out and playback is granted here only to visitors who did not ask for
+   * reduced motion. Reading the preference live (not once at load) means someone who
+   * changes it mid-visit is respected on the next page.
+   */
+  const motionOk = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  const videos = document.querySelectorAll<HTMLVideoElement>(".proof-media video");
+
+  function apply() {
+    for (const v of videos) {
+      if (motionOk.matches) {
+        // A rejected promise here means the browser blocked playback; the poster frame
+        // is a perfectly good fallback, so there is nothing to recover from.
+        v.play().catch(() => {});
+      } else {
+        v.pause();
+      }
+    }
+  }
+
+  apply();
+  motionOk.addEventListener("change", apply);
+</script>

@@ -1,0 +1,595 @@
+---
+/**
+ * The contact page, shared by /contact/ (English) and /hr/contact/ (Croatian).
+ *
+ * Three routes in, ordered by commitment (Daniel, 2026-08-05: *"not a lot of people will
+ * look at a website and immediately decide to book a call"*): the call for the decided,
+ * the FORM for the considered, the DM for the impulsive. The form posts into the same
+ * inbound system as the ads (`POST /api/contact` on the funnel API — journal, queue,
+ * Telegram alert), so a message from here attributes and alerts like everything else.
+ *
+ * Anti-bot devices mirror /anketa exactly: honeypot, form token fetched on load, UTM
+ * passthrough. The API refuses a submit without the token by design.
+ */
+import Base from "../layouts/Base.astro";
+import { SITE, FUNNEL_API, callUrl, EN_BOOKING_URL } from "../config";
+import { getLang, path } from "../i18n";
+
+const lang = getLang(Astro.url);
+const hr = lang === "hr";
+
+const T = hr
+  ? {
+      metaTitle: "Razgovor o automatizaciji poslovanja — Kyuro",
+      metaDescription:
+        "Dogovorite besplatan razgovor ili nam opišite zadatak koji se u Vašoj tvrtki još uvijek obavlja ručno.",
+      eyebrow: "Kontakt",
+      heading: "Opišite što Vam oduzima vrijeme.",
+      lede: "Možda ponude još uvijek slažete ručno, podatke prepisujete između nekoliko alata ili svaki upit morate proslijediti pravoj osobi. Opišite nam jedan takav zadatak i javite se na način koji Vam najviše odgovara.",
+      callTitle: "Dogovorite Fit Call",
+      callBody:
+        "U 30 minuta prolazimo jedan konkretan proces i provjeravamo ima li ga smisla rješavati softverom. Razgovor je besplatan i nema prezentacije.",
+      callCta: "Dogovorite besplatan razgovor",
+      dmTitle: "Pošaljite kratku poruku",
+      dmBody: "Za kratko pitanje ili prvi kontakt javite se putem WhatsAppa ili Telegrama.",
+      phoneLabel: "Ili nazovite, radnim danom 9–17 h:",
+      formTitle: "Opišite zadatak",
+      formBody:
+        "Napišite što se danas radi ručno, koliko se često ponavlja i tko je uključen. Odgovaramo unutar jednog radnog dana.",
+      lName: "Ime i prezime",
+      lEmail: "E-pošta",
+      lPhone: "Telefon (nije obavezno)",
+      lCompany: "Tvrtka (nije obavezno)",
+      lIndustry: "Djelatnost",
+      lHours: "Koliko vremena tjedno odlazi na ovaj zadatak?",
+      pick: "Odaberite…",
+      lMessage: "Što se danas radi ručno?",
+      msgPlaceholder:
+        "Opišite zadatak, koliko se često ponavlja i što se događa nakon što ga netko obavi.",
+      consent: "Želim povremeno primati korisne sadržaje i novosti e-poštom.",
+      submit: "Pošaljite poruku",
+      submitting: "Poruka se šalje…",
+      done: "Poruka je zaprimljena. Javljamo se unutar jednog radnog dana.",
+      short: "Napišite barem jednu ili dvije rečenice kako bismo razumjeli o čemu je riječ.",
+      generic:
+        "Poruku trenutačno nije moguće poslati. Pokušajte ponovno ili nam se javite putem WhatsAppa.",
+      privacyNote: "Slanjem poruke potvrđujete da ste pročitali",
+      privacyLink: "izjavu o privatnosti",
+    }
+  : {
+      metaTitle: "Talking about business automation — Kyuro",
+      metaDescription:
+        "Book a free call, send a message through the form, or DM us on WhatsApp or Telegram. We reply within one business day.",
+      eyebrow: "Contact",
+      heading: "Tell us about the work",
+      lede: "Start with one workflow you want to improve or a product idea you want to build. We'll talk it through on a free call and tell you whether software is the right answer.",
+      callTitle: "Book a call",
+      callBody:
+        "Thirty minutes on one workflow: what it costs you today and what replacing it would take. Free, no deck.",
+      callCta: "Book a free Fit Call",
+      dmTitle: "Send a DM",
+      dmBody: "The fastest way to an answer.",
+      phoneLabel: "Or call, Mon–Fri 9–17 CET:",
+      formTitle: "Or write to us here",
+      formBody:
+        "Describe the problem in a few sentences — what happens today, how often, and who does it. We reply within one business day.",
+      lName: "Full name",
+      lEmail: "E-mail",
+      lPhone: "Phone (optional)",
+      lCompany: "Company (optional)",
+      lIndustry: "Your industry",
+      lHours: "How many hours a week go into manual work?",
+      pick: "Choose…",
+      lMessage: "Describe the task that bothers you",
+      msgPlaceholder: "What is done by hand, how often, and who does it?",
+      consent: "I'd like to receive occasional tips and updates by e-mail.",
+      submit: "Send the message",
+      submitting: "Sending…",
+      done: "Message received. We'll reply within one business day.",
+      short: "Write at least a sentence or two — it lets us answer concretely.",
+      generic: "Something went wrong. Try again, or message us on WhatsApp.",
+      privacyNote: "By sending you accept the",
+      privacyLink: "privacy policy",
+    };
+
+const privacyHref = path("/privacy/", lang);
+
+// English only (docs/COPY-EN-2026-10.md §10). The Croatian page has no such list.
+const FIRST_MESSAGE = hr
+  ? null
+  : {
+      head: "In your first message, include:",
+      items: [
+        "What you want the software to do.",
+        "How the work happens today, if there's an existing process.",
+        "Which tools are involved.",
+        "Whether you're asking for your business, a startup or an agency client.",
+      ],
+    };
+
+// English "book a call" buttons lead HERE (callUrl, Daniel 2026-10-20), and the English call
+// card here books the slot on Cal.com (EN_BOOKING_URL). Croatian keeps its qualification form.
+const callHref = hr ? callUrl(lang) : EN_BOOKING_URL;
+
+// Same slugs the survey uses and the API validates — one vocabulary across channels, so
+// a contact lead and a survey answer describe a business in comparable terms.
+const INDUSTRIES: ReadonlyArray<[string, string]> = hr
+  ? [
+      ["trgovina", "Trgovina"],
+      ["ugostiteljstvo", "Ugostiteljstvo"],
+      ["proizvodnja", "Proizvodnja"],
+      ["gradevina", "Građevina"],
+      ["usluge", "Uslužne djelatnosti"],
+      ["it_agencija", "IT / agencija"],
+      ["zdravstvo", "Zdravstvo"],
+      ["transport_logistika", "Transport i logistika"],
+      ["nekretnine", "Nekretnine"],
+      ["auto", "Automobilska djelatnost"],
+      ["ostalo", "Ostalo"],
+    ]
+  : [
+      ["trgovina", "Retail"],
+      ["ugostiteljstvo", "Hospitality"],
+      ["proizvodnja", "Manufacturing"],
+      ["gradevina", "Construction"],
+      ["usluge", "Services"],
+      ["it_agencija", "IT / agency"],
+      ["zdravstvo", "Healthcare"],
+      ["transport_logistika", "Transport & logistics"],
+      ["nekretnine", "Real estate"],
+      ["auto", "Automotive"],
+      ["ostalo", "Other"],
+    ];
+
+const HOURS: ReadonlyArray<[string, string]> = hr
+  ? [
+      ["under_2", "Manje od 2 sata"],
+      ["2_5", "2–5 sati"],
+      ["5_10", "5–10 sati"],
+      ["over_10", "Više od 10 sati"],
+    ]
+  : [
+      ["under_2", "Under 2 hours"],
+      ["2_5", "2–5 hours"],
+      ["5_10", "5–10 hours"],
+      ["over_10", "More than 10 hours"],
+    ];
+---
+
+<Base title={T.metaTitle} description={T.metaDescription}>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">{T.eyebrow}</span>
+        <h1 class="display">{T.heading}</h1>
+        <p class="lede">{T.lede}</p>
+        {
+          FIRST_MESSAGE && (
+            <div class="first-message">
+              <p>{FIRST_MESSAGE.head}</p>
+              <ul>
+                {FIRST_MESSAGE.items.map((item) => <li>{item}</li>)}
+              </ul>
+            </div>
+          )
+        }
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap contact-cols">
+        <div class="contact-side">
+          <div class="tier">
+            <h3>{T.callTitle}</h3>
+            <p>{T.callBody}</p>
+            <a
+              class="btn btn-primary"
+              href={callHref}
+              rel="noopener noreferrer"
+              data-umami-event="cta-call">{T.callCta}</a
+            >
+          </div>
+
+          <div class="tier">
+            <h3>{T.dmTitle}</h3>
+            <p>{T.dmBody}</p>
+            <div class="dm-row">
+              <a
+                class="dm-btn dm-wa"
+                href={SITE.whatsapp}
+                rel="noopener noreferrer"
+                data-umami-event="cta-whatsapp"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+                  ><path
+                    d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"
+                  /></svg
+                >
+                WhatsApp
+              </a>
+              <a
+                class="dm-btn dm-tg"
+                href={SITE.telegram}
+                rel="noopener noreferrer"
+                data-umami-event="cta-telegram"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+                  ><path
+                    d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"
+                  /></svg
+                >
+                Telegram
+              </a>
+            </div>
+            <p class="dm-phone">
+              {T.phoneLabel}{" "}
+              <a href={SITE.phoneHref} data-umami-event="cta-phone">{SITE.phoneDisplay}</a>
+            </p>
+          </div>
+        </div>
+
+        <div class="tier contact-form-tier">
+          <h3>{T.formTitle}</h3>
+          <p>{T.formBody}</p>
+
+          <form id="contact-form" novalidate>
+            {/* Honeypot — a real browser never fills a hidden field. */}
+            <input
+              type="text"
+              name="website_url"
+              tabindex="-1"
+              autocomplete="off"
+              class="hp-field"
+              aria-hidden="true"
+            />
+
+            <div class="cf-grid">
+              <label>
+                <span>{T.lName}</span>
+                <input type="text" name="name" required maxlength="120" autocomplete="name" />
+              </label>
+              <label>
+                <span>{T.lEmail}</span>
+                <input type="email" name="email" required maxlength="255" autocomplete="email" />
+              </label>
+              <label>
+                <span>{T.lPhone}</span>
+                <input type="tel" name="phone" maxlength="40" autocomplete="tel" />
+              </label>
+              <label>
+                <span>{T.lCompany}</span>
+                <input type="text" name="company" maxlength="160" autocomplete="organization" />
+              </label>
+            </div>
+
+            <div class="cf-grid">
+              <label>
+                <span>{T.lIndustry}</span>
+                <select name="industry" required>
+                  <option value="" disabled selected>{T.pick}</option>
+                  {INDUSTRIES.map(([value, label]) => <option value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>{T.lHours}</span>
+                <select name="hours_per_week" required>
+                  <option value="" disabled selected>{T.pick}</option>
+                  {HOURS.map(([value, label]) => <option value={value}>{label}</option>)}
+                </select>
+              </label>
+            </div>
+
+            <label class="cf-message">
+              <span>{T.lMessage}</span>
+              <textarea
+                name="message"
+                required
+                rows="5"
+                maxlength="4000"
+                placeholder={T.msgPlaceholder}></textarea>
+            </label>
+
+            <label class="cf-consent">
+              <input type="checkbox" name="marketing_consent" />
+              <span>{T.consent}</span>
+            </label>
+
+            <p class="cf-error" id="cf-error" hidden></p>
+
+            <button class="btn btn-primary" type="submit" id="cf-submit">{T.submit}</button>
+            <p class="cf-privacy">
+              {T.privacyNote} <a href={privacyHref}>{T.privacyLink}</a>.
+            </p>
+          </form>
+
+          {/* Outside the form on purpose: success hides the form and shows this. The first
+              version had it INSIDE, so hiding the form hid the confirmation with it and a
+              sent message just... vanished (Daniel, 2026-08-05). */}
+          <p class="cf-done" id="cf-done" hidden>{T.done}</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script
+  define:vars={{
+    API: FUNNEL_API,
+    TXT: { submitting: T.submitting, submit: T.submit, short: T.short, generic: T.generic },
+    MIN: 20,
+  }}
+>
+  var form = document.getElementById("contact-form");
+  var submit = document.getElementById("cf-submit");
+  var errorBox = document.getElementById("cf-error");
+  var doneBox = document.getElementById("cf-done");
+
+  // The time-trap token, fetched on load exactly like /anketa. The API refuses a submit
+  // without it by design, and its age is also the proof a human took time to type.
+  var tsToken = null;
+  fetch(API + "/api/form-token")
+    .then(function (r) {
+      return r.ok ? r.json() : null;
+    })
+    .then(function (d) {
+      if (d && d.ts_token) tsToken = d.ts_token;
+    })
+    .catch(function () {
+      /* surfaced on submit instead */
+    });
+
+  // The URL first; failing that, the tags Base.astro remembered from the page this visitor
+  // LANDED on (★ 2026-09-05 — a lead who read /usluge/ first used to arrive here untagged).
+  function utmParams() {
+    var q = new URLSearchParams(window.location.search);
+    var out = {};
+    ["source", "medium", "campaign", "content"].forEach(function (k) {
+      var v = q.get("utm_" + k);
+      if (v) out["utm_" + k] = v.slice(0, 160);
+    });
+    if (out.utm_source || out.utm_campaign) return out;
+    try {
+      var kept = JSON.parse(sessionStorage.getItem("kyuro_utm") || "{}");
+      ["source", "medium", "campaign", "content"].forEach(function (k) {
+        if (kept[k]) out["utm_" + k] = String(kept[k]).slice(0, 160);
+      });
+    } catch (e) {
+      /* nothing remembered, or storage blocked — submit untagged rather than not at all */
+    }
+    return out;
+  }
+
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    errorBox.hidden = true;
+
+    if (form.message.value.trim().length < MIN) {
+      showError(TXT.short);
+      form.message.focus();
+      return;
+    }
+    if (!form.reportValidity()) return;
+
+    submit.disabled = true;
+    submit.textContent = TXT.submitting;
+
+    var body = Object.assign(
+      {
+        name: form.name.value.trim(),
+        email: form.email.value.trim(),
+        phone: form.phone.value.trim() || null,
+        company: form.company.value.trim() || null,
+        message: form.message.value.trim(),
+        industry: form.industry.value || null,
+        hours_per_week: form.hours_per_week.value || null,
+        marketing_consent: form.marketing_consent.checked,
+        ts_token: tsToken || "",
+        honeypot: form.website_url.value,
+      },
+      utmParams(),
+    );
+
+    fetch(API + "/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then(function (r) {
+        return r.json().then(function (d) {
+          return { ok: r.ok && d.ok, detail: d.detail };
+        });
+      })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.detail || TXT.generic);
+        form.hidden = true;
+        doneBox.hidden = false;
+      })
+      .catch(function (err) {
+        showError(err.message || TXT.generic);
+        submit.disabled = false;
+        submit.textContent = TXT.submit;
+      });
+  });
+</script>
+
+<style>
+  .first-message {
+    margin-top: 1.4rem;
+    max-width: var(--measure);
+    color: var(--muted);
+  }
+
+  .first-message p {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .first-message ul {
+    margin: 0.5rem 0 0 1.2rem;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .contact-cols {
+    display: grid;
+    gap: clamp(1.4rem, 3vw, 2.2rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .contact-cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .contact-side {
+    display: grid;
+    gap: 1.4rem;
+  }
+
+  .dm-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  /* The one place brand colours are allowed at full strength: these two buttons ARE the
+     brands, and a visitor's thumb already knows them by colour. */
+  .dm-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.62rem 1.05rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: #fff;
+    transition: transform 140ms ease, filter 140ms ease;
+  }
+
+  .dm-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.07);
+  }
+
+  .dm-btn svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .dm-wa {
+    background: #1faa54;
+  }
+
+  .dm-tg {
+    background: #2591c9;
+  }
+
+  /* Deliberately NOT a third brand button. The number is the one contact route that also has
+     to be readable — copied into a phone book, dictated over a desk — so it is printed, not
+     hidden behind an icon. It is still a `tel:` link, because on the phones every paid click
+     arrives on, visible is not tappable. */
+  .dm-phone {
+    margin: 0.85rem 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .dm-phone a {
+    color: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .contact-form-tier form {
+    margin-top: 0.4rem;
+  }
+
+  .hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .cf-grid {
+    display: grid;
+    gap: 0.8rem;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    margin-bottom: 0.8rem;
+  }
+
+  label > span {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  select,
+  textarea {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-raised);
+    font: inherit;
+    color: inherit;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .cf-message {
+    display: block;
+    margin-bottom: 0.8rem;
+  }
+
+  .cf-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .cf-consent input {
+    margin-top: 0.2rem;
+  }
+
+  .cf-error {
+    color: var(--bad);
+    font-size: 0.9rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .cf-done {
+    color: var(--good);
+    font-weight: 600;
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--good-bright) 14%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
+  }
+
+  .cf-privacy {
+    font-size: 0.78rem;
+    color: var(--faint);
+    margin-top: 0.7rem;
+  }
+</style>

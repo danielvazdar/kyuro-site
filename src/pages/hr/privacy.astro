@@ -1,0 +1,195 @@
+---
+import Base from "../../layouts/Base.astro";
+import { SITE, PIXEL_ENABLED, CONSENT_ENABLED } from "../../config";
+import { path } from "../../i18n";
+
+/**
+ * ⚠ DRAFT — needs Daniel's review before it counts as the published policy.
+ * Grounded in real registry facts (legal name / OIB / seat / contact) and in the
+ * processors actually wired today: Meta (pixel, consent-gated), Google Ads (tag, consent-gated), Umami (cookieless,
+ * self-hosted), Cal.com (booking), Proton Mail (email). Do not list a processor
+ * here before it is actually in use — an over-broad policy is its own liability.
+ * Croatian policy is maintained here; the funnel pages get their own `privatnost.html`.
+ */
+const updated = "13. listopada 2026.";
+---
+
+<Base
+  title="Privatnost — Kyuro"
+  description="Kako Kyuro obrađuje osobne podatke, koje pružatelje usluga koristi, kako rade Meta Pixel i Google Ads oznaka te koja prava imate prema GDPR-u."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">Privatnost</span>
+        <h1 class="display">Što prikupljamo — i što ne prikupljamo.</h1>
+        <p class="lede">
+          Kyuro vodi jedna osoba. Prikupljamo samo podatke koji su nam potrebni da Vam
+          odgovorimo, dogovorimo razgovor i provjerimo rade li naši oglasi. Vaše podatke
+          ne prodajemo.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2>Tko je odgovoran za obradu podataka</h2>
+        <p>
+          Voditelj obrade je <strong>{SITE.legal}</strong>, sa sjedištem na adresi Zadarska 24,
+          31000 Osijek, Hrvatska, telefon <a href={SITE.phoneHref}>{SITE.phoneDisplay}</a>. Za sva
+          pitanja o osobnim podacima ili ostvarivanje prava opisanih u nastavku javite se na
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+          Nismo imenovali službenika za zaštitu podataka jer za ovu vrstu i opseg obrade
+          ne postoji takva obveza.
+        </p>
+
+        <h2>Koje podatke prikupljamo</h2>
+        <p>
+          <strong>Kada nam pošaljete e-poruku ili rezervirate razgovor.</strong> Prikupljamo Vaše
+          ime, adresu e-pošte i podatke koje nam sami odlučite poslati o svojoj tvrtki ili
+          zadatku koji želite riješiti. Koristimo ih kako bismo Vam odgovorili i održali
+          dogovoreni razgovor. Čuvamo ih dok traje komunikacija i razumno vrijeme nakon
+          nje, a na zahtjev ih brišemo.
+        </p>
+        <p>
+          <strong>Kada se javite putem obrasca u oglasu.</strong> Ako ispunite obrazac u oglasu na
+          Facebooku ili Instagramu, podatke iz obrasca (ime, kontakt, odgovore) primamo od Mete i
+          obrađujemo ih kao i svaki drugi upit.
+        </p>
+        <p>
+          <strong>Provjera tvrtke uz upit.</strong> Kad pošaljete upit, u javno dostupnim izvorima
+          (web-stranica tvrtke, javni registri, poslovni profili) provjerimo naziv i djelatnost
+          Vaše tvrtke te Vašu poslovnu ulogu, kako bismo se za razgovor pripremili. Pretragu
+          izvodi AI servis (Anthropic) na temelju imena, tvrtke i e-adrese iz upita. Nalaz se
+          sprema uz upit u naš CRM. Ne pretražujemo privatne profile i ne donosimo automatizirane
+          odluke o Vama.
+        </p>
+        <p>
+          <strong>Kada samo pregledavate stranicu.</strong> Putem vlastite Umami instance
+          prikupljamo zbirne analitičke podatke bez kolačića: posjećene stranice, izvor
+          dolaska, približnu državu i vrstu uređaja. Ne postavljamo identifikator koji Vas
+          prati između različitih stranica i te podatke ne koristimo za izradu profila
+          pojedinog posjetitelja.
+        </p>
+        <p>
+          <strong>Zapisi poslužitelja.</strong> Web-poslužitelj bilježi zahtjeve radi sigurnosti
+          i otklanjanja tehničkih poteškoća. Parametri upita uklanjaju se iz zapisa, zapisi
+          se redovito rotiraju i ne koristimo ih za profiliranje posjetitelja.
+        </p>
+
+        <h2>Oglašavanje i Meta Pixel</h2>
+        {
+          !PIXEL_ENABLED && (
+            <p>
+              <strong>Trenutačno nije aktivan.</strong> Meta Pixel opisan u nastavku trenutačno
+              se ne izvršava na ovoj stranici. Ne učitava se Metina skripta i ne postavljaju
+              se Metini kolačići. Ovaj odjeljak opisuje što će se događati kada ga uključimo,
+              a status ćemo na stranici ažurirati prije aktivacije.
+            </p>
+          )
+        }
+        <p>
+          Oglašavamo se na Facebooku i Instagramu i želimo znati koji oglasi dovode
+          posjetitelje na ovu stranicu. U tu svrhu koristimo <strong>Meta Pixel</strong>. Kada je
+          aktivan, postavlja kolačić <code>_fbp</code> te, ako ste došli putem oglasa,
+          <code>_fbc</code>. Meti se mogu poslati podaci o pregledima stranica i poslanim
+          upitima. Primatelj je <strong>Meta Platforms Ireland Limited</strong>, koja ovisno o
+          konkretnoj obradi može nastupati kao izvršitelj, zajednički voditelj ili samostalni
+          voditelj obrade. Obrada može uključivati prijenos podataka izvan EGP-a na temelju
+          EU–US Data Privacy Frameworka i standardnih ugovornih klauzula.
+        </p>
+        <p>
+          <strong>Pixel je prema zadanim postavkama isključen.</strong> Učitava se tek nakon što
+          na obavijesti o kolačićima odaberete Prihvati. Do tada se Metina skripta ne dohvaća,
+          Metini kolačići se ne postavljaju i nijedan događaj ne šalje se Meti. Ako odaberete
+          Odbij, Pixel se neće učitati.
+        </p>
+        <p>
+          <strong>Svoju odluku možete promijeniti u bilo kojem trenutku.</strong> U podnožju svake
+          stranice otvorite
+          {
+            CONSENT_ENABLED ? (
+              <button type="button" class="link-btn" onclick="window.kyuroConsent.open()">
+                Postavke kolačića
+              </button>
+            ) : (
+              <span>Postavke kolačića</span>
+            )
+          }. Povlačenjem privole Pixel se isključuje, a kolačići <code>_fbp</code> i
+          <code>_fbc</code> brišu se iz Vašeg preglednika. Povlačenje privole ne utječe na
+          zakonitost obrade provedene prije njezina povlačenja.
+        </p>
+
+        <h2>Oglašavanje na Googleu</h2>
+        <p>
+          Oglašavamo se i u Google pretraživanju te želimo znati koji oglasi dovode posjetitelje
+          na ovu stranicu. U tu svrhu koristimo <strong>Google Ads oznaku</strong> (gtag.js). Kada
+          je aktivna, postavlja kolačić <code>_gcl_au</code> te, ako ste došli putem oglasa,
+          <code>_gcl_aw</code>. Googleu se šalju podaci o posjetu i o tome je li posjet došao s
+          oglasa. Primatelj je <strong>Google Ireland Limited</strong>, koji pri mjerenju oglasa
+          nastupa kao samostalni voditelj obrade. Obrada može uključivati prijenos podataka izvan
+          EGP-a na temelju EU–US Data Privacy Frameworka i standardnih ugovornih klauzula.
+        </p>
+        <p>
+          <strong>I ova je oznaka prema zadanim postavkama isključena.</strong> Googleova skripta
+          učitava se tek nakon što odaberete Prihvati, na istoj obavijesti o kolačićima kao i Meta
+          Pixel. Podatke ne koristimo za personalizirane oglase ni za izradu publika. Povlačenjem
+          privole u Postavkama kolačića oznaka se isključuje, a kolačići <code>_gcl_au</code>,
+          <code>_gcl_aw</code> i <code>_gcl_dc</code> brišu se iz Vašeg preglednika.
+        </p>
+
+        <h2>Tko još obrađuje podatke za nas</h2>
+        <ul>
+          <li><strong>Hostinger</strong> — naš poslužitelj, podatkovni centar u Frankfurtu, Njemačka.</li>
+          <li><strong>Meta Platforms Ireland</strong> (Irska) — mjerenje oglašavanja, isključivo uz Vašu privolu, i obrasci u oglasima.</li>
+          <li><strong>Google Ireland Limited</strong> (Irska / SAD) — mjerenje Google oglasa, isključivo uz Vašu privolu.</li>
+          <li><strong>Attio Inc.</strong> (SAD) — CRM u kojem vodimo evidenciju upita i razgovora.</li>
+          <li><strong>Anthropic PBC</strong> (SAD) — AI servis koji provjerava javne podatke o tvrtki uz upit.</li>
+          <li><strong>Telegram</strong> (UAE) — obavijest o novom upitu na Danielov telefon.</li>
+          <li><strong>Brevo (Sendinblue GmbH)</strong> (Njemačka) — slanje e-pošte: potvrde, podsjetnici i rezultati ankete.</li>
+          <li><strong>Google</strong> (Irska / SAD) — tablica u koju se spremaju odgovori iz ankete.</li>
+          <li><strong>Cal.com</strong> (SAD) — rezervacija termina kada dogovorite razgovor.</li>
+          <li><strong>Proton AG</strong> (Švicarska) — pružatelj usluge e-pošte u kojoj se čuvaju poruke koje nam pošaljete.</li>
+          <li><strong>Umami</strong> — analitika posjeta, na našem poslužitelju, bez kolačića.</li>
+        </ul>
+        <p>
+          Za prijenos podataka pružateljima u SAD-u vrijede EU–US Data Privacy Framework i
+          standardne ugovorne klauzule; Švicarska ima odluku o primjerenosti. Kako te podatke
+          štitimo, piše na stranici <a href={path("/security/", "hr")}>Sigurnost</a>.
+        </p>
+
+        <h2>Pravne osnove obrade</h2>
+        <p>
+          Na upite odgovaramo i dogovorene razgovore održavamo na temelju našeg legitimnog
+          interesa da odgovorimo osobama koje nam se obrate te radi poduzimanja koraka prije
+          mogućeg sklapanja ugovora. Analitiku bez kolačića i sigurnosne zapise obrađujemo na
+          temelju legitimnog interesa za siguran i ispravan rad stranice. Meta Pixel, Google Ads
+          oznaka i njihovi kolačići koriste se isključivo na temelju <strong>Vaše privole</strong>.
+        </p>
+
+        <h2>Vaša prava</h2>
+        <p>
+          Prema GDPR-u možete zatražiti pristup svojim osobnim podacima, njihov ispravak ili
+          brisanje, ograničenje obrade i prenosivost podataka. Možete se i usprotiviti obradi
+          koja se temelji na legitimnom interesu. Kada se obrada temelji na privoli, privolu
+          možete povući u bilo kojem trenutku. Za ostvarivanje prava javite se na
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Odgovorit ćemo bez nepotrebnog
+          odgađanja, a najkasnije u roku od mjesec dana.
+        </p>
+        <p>
+          Ako smatrate da s Vašim podacima nismo postupali ispravno, možete podnijeti pritužbu
+          nadzornom tijelu — <strong>Agenciji za zaštitu osobnih podataka (AZOP)</strong>, Ulica
+          Metela Ožegovića 16, 10000 Zagreb,
+          <a href="https://azop.hr" rel="noopener noreferrer">azop.hr</a>. Prije toga možete se
+          obratiti i nama kako bismo pokušali riješiti problem.
+        </p>
+
+        <h2>Izmjene ove politike</h2>
+        <p>
+          Ako uvedemo novi alat ili promijenimo način obrade podataka, ovu ćemo stranicu
+          ažurirati prije nego što promjenu uključimo. Posljednje ažuriranje: {updated}
+        </p>
+      </div>
+    </section>
+  </main>
+</Base>

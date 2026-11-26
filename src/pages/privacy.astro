@@ -1,0 +1,184 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE, PIXEL_ENABLED, CONSENT_ENABLED } from "../config";
+import { path } from "../i18n";
+
+/**
+ * ⚠ DRAFT — needs Daniel's review before it counts as the published policy.
+ * Grounded in real registry facts (legal name / OIB / seat / contact) and in the
+ * processors actually wired today: Meta (pixel, consent-gated), Google Ads (tag, consent-gated), Umami (cookieless,
+ * self-hosted), Cal.com (booking), Proton Mail (email). Do not list a processor
+ * here before it is actually in use — an over-broad policy is its own liability.
+ * Croatian version still to come; the funnel pages get their own `privatnost.html`.
+ */
+const updated = "13 October 2026";
+---
+
+<Base
+  title="Privacy — Kyuro"
+  description="How Kyuro handles personal data: what we collect, the processors we use, the Meta pixel and Google Ads tag and how to withdraw consent, and your rights under the GDPR."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">Privacy</span>
+        <h1 class="display">What we collect, and what we don't.</h1>
+        <p class="lede">
+          Kyuro is operated by one person. We collect the minimum needed to answer you, book a
+          call, and measure whether our ads work — nothing else, and nothing about you is sold.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2>Who is responsible</h2>
+        <p>
+          The data controller is <strong>{SITE.legal}</strong>, seated at Zadarska 24, 31000
+          Osijek, Croatia, telephone <a href={SITE.phoneHref}>{SITE.phoneDisplay}</a>. For any
+          question about your data, or to exercise any of the rights below, email
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. We have not appointed a
+          data protection officer — our processing does not require one.
+        </p>
+
+        <h2>What we collect</h2>
+        <p>
+          <strong>When you email or book a call.</strong> Your name, email address, and whatever
+          you choose to tell us about your business. We use it to reply and to run the call. It is
+          kept for as long as we are in contact and for a reasonable period afterwards, and it is
+          deleted on request.
+        </p>
+        <p>
+          <strong>When you use a form in one of our ads.</strong> If you fill in a form in an ad on
+          Facebook or Instagram, we receive what you entered (name, contact details, answers) from
+          Meta and handle it like any other enquiry.
+        </p>
+        <p>
+          <strong>Checking your company when you enquire.</strong> When you send an enquiry, we
+          look up your company's name and line of business, and your business role, in public
+          sources (the company website, public registers, business profiles) to prepare for our
+          conversation. The search is run by an AI service (Anthropic) using the name, company and
+          email from your enquiry. The result is saved with the enquiry in our CRM. We don't
+          search private profiles and make no automated decisions about you.
+        </p>
+        <p>
+          <strong>When you simply read the site.</strong> Aggregate, cookieless analytics — page
+          paths, referrer, approximate country, device type — collected via a self-hosted Umami
+          instance we run ourselves. No cookies are set, no identifier follows you between sites,
+          and the data is not personal in a form that identifies you.
+        </p>
+        <p>
+          <strong>Server logs.</strong> Our web server records requests for security and
+          troubleshooting, with query strings stripped. These rotate and are not used to profile
+          anyone.
+        </p>
+
+        <h2>Advertising: the Meta pixel</h2>
+        {
+          !PIXEL_ENABLED && (
+            <p>
+              <strong>Not currently active.</strong> The pixel described below is not running on
+              this site at the moment — no Meta script is loaded and no Meta cookie is set on any
+              page. This section describes what happens when we switch it on, and it will be
+              switched on before it appears here as active.
+            </p>
+          )
+        }
+        <p>
+          We advertise on Facebook and Instagram, and we need to know which ads bring people here.
+          To do that we use the <strong>Meta advertising pixel</strong>. Where it is active, it
+          sets cookies (<code>_fbp</code>, and <code>_fbc</code> when you arrive from an ad) and
+          reports page views and enquiries to <strong>Meta Platforms Ireland Limited</strong>,
+          which acts as a processor and, for its own purposes, as a joint or independent
+          controller. This can involve transferring data outside the EEA under the EU–US Data
+          Privacy Framework and standard contractual clauses.
+        </p>
+        <p>
+          <strong>The pixel is off by default.</strong> It loads only after you press Accept on the
+          cookie banner. Until you do, no Meta script is fetched, no Meta cookie is written, and
+          no event is sent. If you press Reject, none of that ever happens.
+        </p>
+        <p>
+          <strong>You can change your mind at any time.</strong> Use
+          {
+            CONSENT_ENABLED ? (
+              <button type="button" class="link-btn" onclick="window.kyuroConsent.open()">
+                Cookie settings
+              </button>
+            ) : (
+              <span>Cookie settings</span>
+            )
+          } in the footer of any page. Withdrawing consent revokes the pixel and deletes the
+          <code>_fbp</code> and <code>_fbc</code> cookies from your browser. Withdrawal does not
+          undo processing that already, lawfully, took place.
+        </p>
+
+        <h2>Advertising: the Google Ads tag</h2>
+        <p>
+          We also advertise in Google Search, and we need to know which ads bring people here. To
+          do that we use the <strong>Google Ads tag</strong> (gtag.js). Where it is active, it sets
+          a <code>_gcl_au</code> cookie (and <code>_gcl_aw</code> when you arrive from an ad) and
+          reports the visit, and whether it came from an ad, to <strong>Google Ireland
+          Limited</strong>, which acts as an independent controller for ad measurement. This can
+          involve transferring data outside the EEA under the EU–US Data Privacy Framework and
+          standard contractual clauses.
+        </p>
+        <p>
+          <strong>The tag is off by default too.</strong> Google's script loads only after you
+          press Accept on the same cookie banner as the Meta pixel. We don't use the data for
+          personalised ads or audiences. Withdrawing consent in Cookie settings switches the tag
+          off and deletes the <code>_gcl_au</code>, <code>_gcl_aw</code> and <code>_gcl_dc</code>
+          cookies from your browser.
+        </p>
+
+        <h2>Who else processes data for us</h2>
+        <ul>
+          <li><strong>Hostinger</strong> — our server, in a data centre in Frankfurt, Germany.</li>
+          <li><strong>Meta Platforms Ireland</strong> (Ireland) — advertising measurement, only with your consent (above), and ad forms.</li>
+          <li><strong>Google Ireland Limited</strong> (Ireland / USA) — Google ad measurement, only with your consent (above).</li>
+          <li><strong>Attio Inc.</strong> (US) — the CRM where enquiries and calls are recorded.</li>
+          <li><strong>Anthropic PBC</strong> (US) — the AI service that looks up public company information for an enquiry.</li>
+          <li><strong>Telegram</strong> (UAE) — the new-enquiry notification on Daniel's phone.</li>
+          <li><strong>Brevo (Sendinblue GmbH)</strong> (Germany) — e-mail delivery: confirmations, reminders and survey results.</li>
+          <li><strong>Google</strong> (Ireland / US) — the spreadsheet survey answers are saved to.</li>
+          <li><strong>Cal.com</strong> (US) — call booking, when you book one.</li>
+          <li><strong>Proton AG</strong> (Switzerland) — our email, so anything you send us is stored there.</li>
+          <li><strong>Umami</strong> — visit analytics, self-hosted, cookieless.</li>
+        </ul>
+        <p>
+          Transfers to US providers rely on the EU–US Data Privacy Framework and standard
+          contractual clauses; Switzerland has an EU adequacy decision. How we protect this data
+          is on our <a href={path("/security/", "en")}>Security</a> page.
+        </p>
+
+        <h2>Legal bases</h2>
+        <p>
+          Answering your enquiry and running a booked call: our legitimate interest in responding
+          to people who contact us, and the steps taken before entering a contract. Cookieless
+          analytics and security logging: legitimate interest in operating a working, safe site.
+          The Meta pixel, the Google Ads tag and their cookies: <strong>your consent</strong>, and nothing else.
+        </p>
+
+        <h2>Your rights</h2>
+        <p>
+          Under the GDPR you may request access to your data, correction, erasure, restriction of
+          processing, portability, and you may object to processing based on legitimate interest.
+          Where processing rests on consent, you may withdraw it at any time. Email
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and we will respond within one month.
+        </p>
+        <p>
+          If you believe we have handled your data badly, you may complain to the Croatian
+          supervisory authority — <strong>Agencija za zaštitu osobnih podataka (AZOP)</strong>,
+          Selska cesta 136, 10000 Zagreb, <a href="https://azop.hr" rel="noopener noreferrer">azop.hr</a>.
+          We would rather you told us first.
+        </p>
+
+        <h2>Changes</h2>
+        <p>
+          If we add a tool that changes any of the above, we update this page before switching it
+          on. Last updated {updated}.
+        </p>
+      </div>
+    </section>
+  </main>
+</Base>

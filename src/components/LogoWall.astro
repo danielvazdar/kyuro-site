@@ -1,0 +1,153 @@
+---
+/**
+ * The homepage's "what we work with" wall.
+ *
+ * Replaces the old cost table there (Daniel, 2026-08-05: *"the whole premise is wrong.
+ * I do not want to list everything and name every single thing the client pays. No talk
+ * about costs or prices on the home page. This section is purely us proving with what
+ * third party systems we work with. Also just naming them is not ok, need logo's too."*)
+ *
+ * So: marks and names, nothing about money. The full table with who-pays-for-what still
+ * lives on /platforme/, where a visitor has asked for that level of detail.
+ *
+ * Only entries flagged `brand` appear — the pages that describe a capability rather
+ * than a product (custom code, any documented API, deliverability, contact sourcing)
+ * are ours, and a wall of our own concepts proves nothing about who we integrate with.
+ */
+import { getCollection } from "astro:content";
+import PlatformLogo from "./PlatformLogo.astro";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const s = t.stack;
+
+const items = (await getCollection("platforms", (e) => isEntryFor(e.id, lang) && e.data.brand))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((entry) => ({
+    name: entry.data.name,
+    logo: entry.data.logo,
+    // The subpages are gone; each platform is a section on the hub now.
+    href: `${path("/platforme/", lang)}#${entrySlug(entry.id)}`,
+  }));
+---
+
+<section class="section wall" id="stack">
+  <div class="wrap">
+    <div class="wall-head">
+      <span class="eyebrow">{s.kicker}</span>
+      <h2 class="display wall-title">
+        {s.headingLead} <em>{s.headingEm}</em>
+      </h2>
+      <p class="wall-intro">{s.intro}</p>
+    </div>
+
+    <ul class="wall-grid">
+      {
+        items.map((item) => (
+          <li>
+            <a class="wall-item" href={item.href}>
+              <PlatformLogo logo={item.logo} name={item.name} />
+              <span class="wall-name">{item.name}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <a class="wall-all" href={path("/platforme/", lang)}>{s.viewAll}</a>
+  </div>
+</section>
+
+<style>
+  .wall-head {
+    max-width: 60ch;
+    margin-bottom: 2.4rem;
+  }
+
+  .wall-title {
+    font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+    margin: 0.9rem 0;
+  }
+
+  .wall-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .wall-intro {
+    color: var(--muted);
+  }
+
+  /* Flex, not grid: with 25 tiles an auto-fill grid left the last row holding a
+     single stranded logo (Python, at desktop widths). Wrapping flex rows centre,
+     so a partial final row reads as deliberate. The max-width keeps a short row
+     from blowing its tiles up to full width. */
+  .wall-grid {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.7rem;
+  }
+
+  .wall-grid > li {
+    flex: 1 1 160px;
+    max-width: 210px;
+    /* Names like "Google Workspace" wrap to two lines and make their row taller;
+       stretch the tile inside so neighbours in that row still line up. */
+    display: flex;
+  }
+
+  .wall-grid > li > .wall-item {
+    flex: 1;
+  }
+
+  .wall-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    background: var(--bg-raised);
+    text-decoration: none;
+    transition:
+      border-color 0.18s ease,
+      transform 0.18s ease;
+  }
+
+  .wall-item:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  /* The mark takes the accent only on hover — see PlatformLogo for why the wall is
+     one ink by default. */
+  .wall-item:hover :global(.plogo) {
+    color: var(--accent);
+  }
+
+  .wall-name {
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .wall-all {
+    display: inline-block;
+    margin-top: 1.6rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wall-item {
+      transition: border-color 0.18s ease;
+    }
+
+    .wall-item:hover {
+      transform: none;
+    }
+  }
+</style>

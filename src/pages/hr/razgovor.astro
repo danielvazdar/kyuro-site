@@ -1,0 +1,617 @@
+---
+/**
+ * /razgovor — the qualification form that stands in front of the Cal.com booking link.
+ *
+ * **Daniel, 2026-08-14:** *"implement a rule for booking calls with Kyuro. the BANT method. 4
+ * qualifying criteria: Budget, Authority, Need, Timing. At least 3/4 must be met. If not met,
+ * postponed or rejected (will probably need my eyes first)."*
+ *
+ * **Why this page exists at all.** Cal.com cannot refuse a booking conditionally, so a filter
+ * applied afterwards has already let somebody hold a slot — and capacity is roughly **two Fit
+ * Calls a month** (`docs/SALES/PRICING.md` §2), out of Daniel's evenings. Asked where the gate
+ * should sit, he chose *before*. So:
+ *
+ *     /razgovor → POST /api/fit-call → 3–4 met : the API RELEASES a booking link
+ *                                    → 0–2 met : nothing bookable, Telegram to Daniel
+ *
+ * ⛔ **No Croatian page may carry the Cal.com URL, ever again.** It used to sit in
+ * `SITE.bookingUrl` and was linked from **twenty places across fourteen files** — the site-wide
+ * nav and footer, the home page twice, /about, /pricing, the capabilities / platforms /
+ * industries hubs, the work detail pages, the demo, the contact page, and every paid
+ * `/ponuda/*` offer page. Every one of those was a door around any gate placed here.
+ *
+ * The URL now lives only in the backend (`CALCOM_BOOKING_URL`) and arrives in the response to a
+ * qualifying submission, signed and prefilled. The site constant became `callUrl(lang)` in
+ * config.ts, and its Croatian entry points at this page, so a future CTA *cannot* bypass qualification — there is nothing on
+ * the Croatian site to link to, and the old name is gone so nobody "fixes" it by pasting the link back.
+ * Keep it that way: no cal.eu / cal.com on any /hr/ page (check-routes.mjs fails the build on
+ * one). Since 2026-10-20 the English contact card links to Cal.com (`EN_BOOKING_URL`, English only).
+ *
+ * **What the two outcomes say.** The qualified panel never says "you qualified" — being scored
+ * is not a pleasant thing to be told, and the only thing that matters is the next tap. The held
+ * panel never says *no*, and never names a criterion: Daniel reviews these himself, and a form
+ * that tells somebody their budget is too low is a worse first contact than a hold. It promises a
+ * reply in two working days, and the Telegram alert exists so that promise can be kept.
+ *
+ * Anti-bot devices mirror /anketa and /contact exactly: honeypot, form token fetched on load, UTM
+ * passthrough. The API refuses a submit without the token by design.
+ */
+import Base from "../../layouts/Base.astro";
+import { FUNNEL_API } from "../../config";
+import { path } from "../../i18n";
+import {
+  BUDGET_BANDS,
+  AUTHORITY,
+  FREQUENCY,
+  TIMELINE,
+  MIN_WORKFLOW_CHARS,
+  FITCALL_COPY as c,
+} from "../../fitcall/copy";
+---
+
+<Base title={c.metaTitle} description={c.metaDescription} alternate={false}>
+  <main>
+    <section class="wrap fc-shell">
+      <header class="fc-head">
+        <span class="eyebrow">{c.eyebrow}</span>
+        <h1 class="display">{c.heading}</h1>
+        <p class="lede">{c.intro}</p>
+      </header>
+
+      <form id="fc-form" novalidate>
+        {/* Must stay empty — a real browser never fills a hidden field. */}
+        <input
+          type="text"
+          name="website_url"
+          tabindex="-1"
+          autocomplete="off"
+          class="hp-field"
+          aria-hidden="true"
+        />
+
+        <div class="fc-grid">
+          <label>
+            <span>{c.lName}</span>
+            <input type="text" name="name" required maxlength="120" autocomplete="name" />
+          </label>
+          <label>
+            <span>{c.lEmail}</span>
+            <input type="email" name="email" required maxlength="254" autocomplete="email" />
+          </label>
+        </div>
+
+        <label class="fc-block">
+          <span>{c.lCompany}</span>
+          <input type="text" name="company" maxlength="160" autocomplete="organization" />
+        </label>
+
+        {/* NEED — the highest-signal field on the form (FIT_CALL.md §2). */}
+        <label class="fc-block">
+          <span>{c.lWorkflow}</span>
+          <span class="fc-hint">{c.workflowHint}</span>
+          <textarea
+            name="workflow"
+            required
+            rows="4"
+            minlength={MIN_WORKFLOW_CHARS}
+            maxlength="2000"
+            placeholder={c.workflowPlaceholder}></textarea>
+        </label>
+
+        <div class="fc-grid">
+          <label>
+            <span>{c.lFrequency}</span>
+            <select name="frequency" required>
+              <option value="" disabled selected>{c.pick}</option>
+              {FREQUENCY.map((o) => <option value={o.value}>{o.label}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>{c.lTimeline}</span>
+            <select name="timeline" required>
+              <option value="" disabled selected>{c.pick}</option>
+              {TIMELINE.map((o) => <option value={o.value}>{o.label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <label class="fc-block">
+          <span>{c.lTools}</span>
+          <span class="fc-hint">{c.toolsHint}</span>
+          <input type="text" name="tools" maxlength="500" />
+        </label>
+
+        <label class="fc-block">
+          <span>{c.lAuthority}</span>
+          <select name="authority" required>
+            <option value="" disabled selected>{c.pick}</option>
+            {AUTHORITY.map((o) => <option value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+
+        {/* BUDGET — the reason for asking is printed BEFORE the question, and it is about not
+            wasting their time rather than about qualifying them. Daniel: "ask gently." */}
+        <label class="fc-block">
+          <span>{c.lBudget}</span>
+          <span class="fc-hint">{c.budgetHint}</span>
+          <select name="budget_band" required>
+            <option value="" disabled selected>{c.pick}</option>
+            {BUDGET_BANDS.map((o) => <option value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+
+        <label class="fc-consent">
+          <input type="checkbox" name="marketing_consent" />
+          <span>{c.consent}</span>
+        </label>
+
+        <p class="fc-error" id="fc-error" role="alert" hidden></p>
+
+        <button class="btn btn-primary" type="submit" id="fc-submit">{c.submit}</button>
+        <p class="fc-privacy">
+          {c.privacyNote} <a href={path("/privacy", "hr")}>{c.privacyLinkText}</a>.
+        </p>
+      </form>
+
+      {/* Both panels sit OUTSIDE the form: success hides the form, and a confirmation nested
+          inside it would be hidden along with it — the bug ContactPage.astro already documents
+          from 2026-08-05, where a sent message just vanished.
+
+          ⚠️ They also sit outside because the script MOVES this whole block into the dialog
+          below and back again. Anything that must survive that move belongs in here; anything
+          that must not, must not. */}
+      <div id="fc-outcome" hidden>
+        <div class="fc-result" id="fc-ok" hidden>
+          <h2 class="display">{c.okHeading}</h2>
+          <p class="lede">{c.okBody}</p>
+          {/* href is filled in by the script from the API response. It is the ONLY place a Cal.com
+              URL appears anywhere in this site's output, and only after qualification.
+
+              ⚠️ `data-umami-event` is load-bearing, not decoration. Without it, "we released ten
+              links and got zero bookings" cannot be told from "we released ten links and nobody
+              clicked" — two completely different problems, and telling them apart is the thing
+              that cost the anketa four days. Safe here because the link is SAME-TAB: Umami's
+              tracker preventDefaults, awaits the send, then navigates. It must never gain
+              target="_blank", which makes the event race the navigation and lose it. */}
+          <a
+            class="btn btn-primary"
+            id="fc-book"
+            href="#"
+            rel="noopener noreferrer"
+            data-umami-event="fitcall-book">{c.okCta}</a>
+        </div>
+
+        <div class="fc-result" id="fc-held" hidden>
+          <h2 class="display">{c.heldHeading}</h2>
+          <p class="lede">{c.heldBody}</p>
+        </div>
+      </div>
+    </section>
+
+    {/*
+      ⛔ **The confirmation must not be something you have to go and find.**
+
+      Daniel, 2026-08-16, after submitting the live form from an ad: *"When I clicked submit, the
+      screen just scrolled back to the top. The Thank you message is printed at the bottom."*
+      That is exactly what the old code did — hide the form, unhide a panel that sits below a
+      header roughly a phone-screen tall, then `scrollTo(0, 0)`, which lands the reader on the
+      heading of a form they have already filled in. On a 360px phone, which is what every paid
+      click arrives on, the panel was below the fold. The submission worked; it read as if it had
+      not, and on the qualified path the thing below the fold is the ONLY Cal.com link that will
+      ever be shown.
+
+      So the outcome is announced in a modal `<dialog>` — it takes the screen, traps focus and
+      cannot be scrolled past.
+
+      **The panel is MOVED here, not copied.** A copy would mean two `#fc-book` anchors with one
+      href set, and whichever the reader tapped would be a coin flip. On close it is moved back
+      into the page, so dismissing the dialog leaves the result — and on the qualified path the
+      booking link — still standing rather than an empty page with a hidden form on it.
+    */}
+    {/* Named with `aria-label` rather than `aria-labelledby` pointing at the panel's own <h2>:
+        that heading is only inside the dialog between opening and closing it, and a label that
+        resolves to nothing for the rest of the page's life is worse than a fixed one. */}
+    <dialog id="fc-modal" aria-label={c.modalLabel}>
+      <div class="fc-modal-card">
+        <div id="fc-modal-slot"></div>
+        <button type="button" class="btn btn-ghost fc-modal-close" id="fc-modal-close">
+          {c.close}
+        </button>
+      </div>
+    </dialog>
+  </main>
+</Base>
+
+<script
+  is:inline
+  define:vars={{
+    API: FUNNEL_API,
+    MIN: MIN_WORKFLOW_CHARS,
+    TXT: {
+      submit: c.submit,
+      submitting: c.submitting,
+      generic: c.errorGeneric,
+      shortWorkflow: c.errorShortWorkflow,
+    },
+  }}
+>
+  (function () {
+    var form = document.getElementById("fc-form");
+    var submit = document.getElementById("fc-submit");
+    var errorBox = document.getElementById("fc-error");
+    var shell = document.querySelector(".fc-shell");
+    var outcome = document.getElementById("fc-outcome");
+    var okPanel = document.getElementById("fc-ok");
+    var heldPanel = document.getElementById("fc-held");
+    var bookLink = document.getElementById("fc-book");
+    var modal = document.getElementById("fc-modal");
+    var modalSlot = document.getElementById("fc-modal-slot");
+    var modalClose = document.getElementById("fc-modal-close");
+
+    /**
+     * Announce the outcome in the modal, falling back to the page when `<dialog>` is missing.
+     *
+     * `focusTarget` is what the reader should land on — the booking link when there is one, so
+     * the next tap needs no aiming. `showModal()` moves focus to the first focusable child by
+     * itself, which on the qualified panel is the close button; that is the wrong end of the
+     * decision, hence the explicit focus afterwards.
+     */
+    function announce(panel, focusTarget) {
+      panel.hidden = false;
+      outcome.hidden = false;
+
+      // No dialog support (or a browser that refuses to open one): leave the block on the page
+      // and take the reader to it. Never call showModal() blind — a dialog that fails to open
+      // holds the result in a node nothing displays, which is the original bug made worse.
+      if (!modal || typeof modal.showModal !== "function") {
+        outcome.scrollIntoView({ block: "start" });
+        if (focusTarget) focusTarget.focus();
+        return;
+      }
+
+      modalSlot.appendChild(outcome);
+      try {
+        modal.showModal();
+      } catch (err) {
+        shell.appendChild(outcome);
+        outcome.scrollIntoView({ block: "start" });
+        if (focusTarget) focusTarget.focus();
+        return;
+      }
+      if (focusTarget) focusTarget.focus();
+    }
+
+    if (modal) {
+      // Moved back onto the page on every close, whatever caused it — the button, Esc, or the
+      // backdrop. Dismissing the confirmation must never be how somebody loses their booking
+      // link, so the panel outlives the dialog by design.
+      modal.addEventListener("close", function () {
+        shell.appendChild(outcome);
+      });
+      modalClose.addEventListener("click", function () {
+        modal.close();
+      });
+      // A tap on the backdrop. The click lands on the <dialog> itself only when it misses the
+      // card inside it, which is what "outside the dialog" means in DOM terms.
+      modal.addEventListener("click", function (event) {
+        if (event.target === modal) modal.close();
+      });
+    }
+
+    // The time-trap token, fetched on load exactly like /anketa and /contact. The API refuses a
+    // submit without it by design, and its age is also the proof a human took time to type.
+    var tsToken = null;
+    fetch(API + "/api/form-token")
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (d) {
+        if (d && d.ts_token) tsToken = d.ts_token;
+      })
+      .catch(function () {
+        /* Surfaced on submit instead — an error before anyone has typed is just noise. */
+      });
+
+    // The URL first; failing that, the tags Base.astro remembered from the page this visitor
+    // LANDED on (★ 2026-09-05 — a lead who read /usluge/ first used to arrive here untagged).
+    function utmParams() {
+      var q = new URLSearchParams(window.location.search);
+      var out = {};
+      ["source", "medium", "campaign", "content"].forEach(function (k) {
+        var v = q.get("utm_" + k);
+        if (v) out["utm_" + k] = v.slice(0, 160);
+      });
+      if (out.utm_source || out.utm_campaign) return out;
+      try {
+        var kept = JSON.parse(sessionStorage.getItem("kyuro_utm") || "{}");
+        ["source", "medium", "campaign", "content"].forEach(function (k) {
+          if (kept[k]) out["utm_" + k] = String(kept[k]).slice(0, 160);
+        });
+      } catch (e) {
+        /* nothing remembered, or storage blocked — submit untagged rather than not at all */
+      }
+      return out;
+    }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.hidden = false;
+    }
+
+    // Which offer page sent them, as a label safe to put on an event. `utm_content` is what the
+    // /ponuda/* CTAs carry. Reported as "(none)" rather than omitted when absent: a missing
+    // property silently drops the row out of a grouped query, so organic traffic would vanish
+    // from the denominator instead of showing up as the bucket it is.
+    function offerOf() {
+      var v = new URLSearchParams(window.location.search).get("utm_content");
+      return v ? v.slice(0, 60) : "(none)";
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      errorBox.hidden = true;
+
+      if (form.workflow.value.trim().length < MIN) {
+        showError(TXT.shortWorkflow);
+        form.workflow.focus();
+        return;
+      }
+      if (!form.reportValidity()) return;
+
+      submit.disabled = true;
+      submit.textContent = TXT.submitting;
+
+      var body = Object.assign(
+        {
+          name: form.name.value.trim(),
+          email: form.email.value.trim(),
+          company: form.company.value.trim() || null,
+          tools: form.tools.value.trim() || null,
+          workflow: form.workflow.value.trim(),
+          frequency: form.frequency.value,
+          timeline: form.timeline.value,
+          authority: form.authority.value,
+          budget_band: form.budget_band.value,
+          marketing_consent: form.marketing_consent.checked,
+          ts_token: tsToken || "",
+          honeypot: form.website_url.value,
+        },
+        utmParams(),
+      );
+
+      fetch(API + "/api/fit-call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+        .then(function (r) {
+          return r.json().then(function (d) {
+            return { ok: r.ok && d.ok, data: d };
+          });
+        })
+        .then(function (res) {
+          if (!res.ok) throw new Error((res.data && res.data.detail) || TXT.generic);
+          form.hidden = true;
+          // ⚠️ The link is only ever shown when the API actually sent one. Never synthesise a
+          // Cal.com URL here as a fallback: that would be the bypass this whole page removes.
+          if (res.data.qualified && res.data.booking_url) {
+            bookLink.href = res.data.booking_url;
+            // Which offer page sent them, carried onto the booking click itself. WS2's whole
+            // question is which of the three offers produces business, and a booking that
+            // cannot be traced back to its offer answers nothing.
+            bookLink.dataset.umamiEventOffer = offerOf();
+            announce(okPanel, bookLink);
+            track("fitcall-qualified", { offer: offerOf() });
+          } else {
+            announce(heldPanel, null);
+            track("fitcall-held", { offer: offerOf() });
+          }
+        })
+        .catch(function (err) {
+          track("fitcall-failed");
+          showError(err.message || TXT.generic);
+          submit.disabled = false;
+          submit.textContent = TXT.submit;
+        });
+    });
+
+    // Umami is loaded `defer`, so it may not exist yet. Analytics must never be able to break
+    // the form, and a lost event must never cost a lead — hence the swallow.
+    function track(name, data) {
+      try {
+        if (window.umami && typeof window.umami.track === "function") window.umami.track(name, data);
+      } catch (err) {
+        /* ignored on purpose */
+      }
+    }
+  })();
+</script>
+
+<style>
+  .fc-shell {
+    max-width: 44rem;
+    padding-block: clamp(2rem, 6vh, 4rem);
+  }
+  .fc-head {
+    margin-bottom: clamp(1.6rem, 4vh, 2.4rem);
+  }
+  .fc-head h1 {
+    margin: 0.4rem 0 0.8rem;
+  }
+
+  #fc-form {
+    display: grid;
+    gap: 1.1rem;
+  }
+  .fc-grid {
+    display: grid;
+    gap: 1.1rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  /* One column on a phone. Every paid click that reaches this page arrives on one — the anketa
+     traffic was 100% mobile, 320–412px — so the two-column form is the exception, not the base. */
+  @media (max-width: 640px) {
+    .fc-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  #fc-form label,
+  .fc-block {
+    display: grid;
+    gap: 0.35rem;
+    font-weight: 500;
+  }
+  .fc-hint {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  #fc-form input[type="text"],
+  #fc-form input[type="email"],
+  #fc-form select,
+  #fc-form textarea {
+    font: inherit;
+    width: 100%;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--line, #d9d9d4);
+    border-radius: 0.45rem;
+    background: #fff;
+    color: inherit;
+    /* Below 16px iOS zooms the whole page on focus, which on a 360px phone reads as the form
+       jumping away from you mid-answer. */
+    font-size: 1rem;
+  }
+  #fc-form textarea {
+    resize: vertical;
+    min-height: 7rem;
+  }
+  #fc-form select {
+    /* A select with the platform arrow is instantly recognisable as tappable; a restyled one is
+       the "control nobody can see" mistake the survey already paid for. Left alone deliberately. */
+    appearance: auto;
+  }
+
+  .fc-consent {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem;
+    font-weight: 400;
+  }
+  .fc-consent input {
+    /* A real, visible tick box. The survey lost measurable completions to a checkbox that was
+       only a background tint — see feedback on controls nobody can see. */
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.15rem;
+    accent-color: var(--ink, #1b1d18);
+  }
+
+  #fc-submit {
+    justify-self: start;
+    /* A comfortable target on a coarse pointer; the survey's tap-target bug was measured, twice. */
+    min-height: 3rem;
+  }
+  @media (max-width: 640px) {
+    #fc-submit {
+      justify-self: stretch;
+      text-align: center;
+    }
+  }
+
+  .fc-privacy,
+  .fc-hint {
+    color: var(--muted);
+  }
+  .fc-privacy {
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  /* One colour only: the site has no dark theme — the porcelain background stays light in every
+     OS mode, so a prefers-color-scheme override here renders pale pink on white. */
+  .fc-error {
+    color: #b3261e;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  .fc-result h2 {
+    margin: 0 0 0.6rem;
+  }
+  .fc-result .btn {
+    margin-top: 0.6rem;
+    min-height: 3rem;
+  }
+
+  /* ── the confirmation dialog ──────────────────────────────────────────────────────────
+     The UA stylesheet gives a `<dialog>` a `max-width` of the viewport but no sensible width
+     of its own, so it shrink-wraps the text and reads as a tooltip on a wide screen and as a
+     full-bleed slab on a narrow one. Width and height are set here.
+
+     ⚠️ Centring is NOT set here and is not the UA's to give either — `global.css` had to put
+     `dialog { margin: auto }` back after `* { margin: 0 }` took it away. This comment used to
+     say the dialog "is centred by the UA stylesheet", which was wrong on every phone that ever
+     loaded it. → feedback_verify_your_own_code_comments */
+  #fc-modal {
+    /* `100%` of a fixed-position box is the viewport, and unlike `100vw` it does not count a
+       desktop scrollbar — which `100vw` does, pushing the card 15px wider than the space. */
+    width: min(32rem, calc(100% - 2rem));
+    /* ⚠️ `vh` is the LARGE viewport: it measures the screen as if the browser's toolbars were
+       hidden. In the Instagram in-app browser — where the paid clicks actually land, and which
+       shows a top bar AND a bottom toolbar — that overstates the visible height, and the close
+       button ends up underneath the toolbar. `dvh` is the live one. The `vh` line stays first
+       as the fallback for anything that cannot parse `dvh`. */
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: 0.8rem;
+    /* `--bg-raised` is the site's card surface, one step off the porcelain page behind it. */
+    background: var(--bg-raised, #fbfaf6);
+    color: var(--ink, #1b1d18);
+    /* The panel can be taller than a phone once the browser's own UI is subtracted. */
+    overflow-y: auto;
+  }
+  #fc-modal::backdrop {
+    /* Dark enough that the form behind reads as inactive rather than merely tinted. */
+    background: rgb(0 0 0 / 55%);
+  }
+  .fc-modal-card {
+    padding: clamp(1.4rem, 5vw, 2rem);
+  }
+  /* The panel is the dialog's whole content, so its own top margin would be a second pad. */
+  .fc-modal-card .fc-result h2 {
+    margin-top: 0;
+  }
+  .fc-modal-close {
+    margin-top: 1.4rem;
+    min-height: 3rem;
+  }
+  @media (max-width: 640px) {
+    .fc-modal-close {
+      width: 100%;
+      text-align: center;
+    }
+  }
+  /* The booking link is the action; on the qualified panel the close button must not compete
+     with it, and on the held panel it is the only control there is. */
+  .fc-modal-card .btn-primary {
+    display: inline-block;
+  }
+  @media (max-width: 640px) {
+    .fc-modal-card .btn-primary {
+      display: block;
+      text-align: center;
+    }
+  }
+
+  .hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+</style>

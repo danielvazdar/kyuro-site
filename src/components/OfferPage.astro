@@ -1,0 +1,228 @@
+---
+/**
+ * One template, three offers. WS2.
+ *
+ * ⚠️ **Every offer page renders THIS component.** The offer is the only variable, so a
+ * difference in bookings is a difference in demand — not in how well one page was written.
+ * Do not fork this for a single offer.
+ *
+ * `bare` shell, like /anketa: nav, the language switch and the footer CTA are every exit a
+ * cold ad-clicker needs before doing anything. The wordmark stays for trust and is
+ * deliberately not a link.
+ *
+ * ⚠️ Mobile budget, measured 2026-08-13 on this domain's real ad traffic: ~100% Android
+ * phones inside Meta in-app browsers, and the consent banner eats 20svh of the first screen.
+ * Keep the heading + lead + CTA inside the first screen; everything else may scroll.
+ */
+import Base from "../layouts/Base.astro";
+import { SITE, callUrl } from "../config";
+import { OFFER_COMMON as c, type Offer } from "../offers/copy";
+
+interface Props {
+  offer: Offer;
+}
+const { offer } = Astro.props;
+
+// The call link carries which offer sent them, so a call request is attributable without
+// depending on the pixel — which is consent-gated on this site and undercounts by ~half.
+//
+// ⚠️ Since 2026-08-14 this points at the /razgovor qualification gate, NOT at Cal.com. The
+// UTM survives because /razgovor forwards it into POST /api/fit-call, so a paid click is
+// still attributable all the way to a booked call.
+const ctaHref = `${callUrl("hr")}?utm_source=meta&utm_medium=paid&utm_campaign=ponude-01&utm_content=${offer.utm}`;
+
+// ⚠️ Both CTAs fire `ponuda-cta` so the step BEFORE the booking is measured on our side.
+// Bookings alone cannot tell "nobody clicked" from "everybody clicked and bounced off
+// Cal.com" — that ambiguity is what made the anketa take four days to diagnose.
+// ⛔ Never add `target="_blank"` to these links. Umami only preventDefaults a SAME-TAB
+// link and waits for the send to resolve before navigating; with `_blank` it fires and
+// hopes, which is exactly the lossy path we already got burned by on `anketa-step`.
+---
+
+<Base title={offer.metaTitle} description={offer.metaDescription} alternate={false} bare>
+  <main class="of">
+    <section class="of-hero wrap">
+      <span class="eyebrow">{offer.eyebrow}</span>
+      <h1 class="display of-h1">{offer.heading}</h1>
+      <p class="of-lead">{offer.lead}</p>
+      <a
+        class="of-cta of-cta-top"
+        href={ctaHref}
+        data-umami-event="ponuda-cta"
+        data-umami-event-offer={offer.utm}
+        data-umami-event-pos="hero">{c.cta}</a
+      >
+      <p class="of-trust mono">{c.trustNote}</p>
+    </section>
+
+    <section class="wrap of-block">
+      <h2 class="of-h2">{c.symptomsTitle}</h2>
+      <ul class="of-list">
+        {offer.symptoms.map((s) => <li>{s}</li>)}
+      </ul>
+    </section>
+
+    <section class="wrap of-block">
+      <h2 class="of-h2">{c.deliversTitle}</h2>
+      <ul class="of-list of-list-yes">
+        {offer.delivers.map((s) => <li>{s}</li>)}
+      </ul>
+    </section>
+
+    <section class="wrap of-block of-compare">
+      <h2 class="of-h2">{c.compareTitle}</h2>
+      <p>{c.compareBody}</p>
+    </section>
+
+    <section class="wrap of-block">
+      <h2 class="of-h2">{c.howTitle}</h2>
+      <ol class="of-steps">
+        {
+          c.steps.map((s) => (
+            <li>
+              <span class="of-step-name">{s.name}</span>
+              <span class="of-step-desc">{s.desc}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="wrap of-block of-end">
+      <h2 class="of-h2">{c.ctaTitle}</h2>
+      <p>{c.ctaBody}</p>
+      <a
+        class="of-cta"
+        href={ctaHref}
+        data-umami-event="ponuda-cta"
+        data-umami-event-offer={offer.utm}
+        data-umami-event-pos="end">{c.cta}</a
+      >
+      <p class="of-legal">{SITE.legal}</p>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .of {
+    padding-bottom: 3rem;
+  }
+  /* ⛔ Desktop centring. `.wrap` is a 1160px band and IS centred, but every text block inside
+     it is capped at 46–52ch and left-aligned — so at 1920px the copy sat 428px from the left
+     with a 986px void on the right, reading as a broken page. Measured, not guessed.
+
+     This page is one column of copy, so the fix is to narrow the band on wide screens rather
+     than centre-align the text: centred prose is harder to read, and the mobile layout (where
+     ~90% of the traffic is) must not change at all — hence min-width, not a blanket rule.
+
+     ⚠️ 62rem was tried first and still left ~390px of empty band to the right of the text,
+     because the band was wider than the measure it contains. The band has to be about the
+     measure, not merely narrower than 1160px. */
+  @media (min-width: 900px) {
+    .of .wrap {
+      max-width: 40rem;
+    }
+  }
+  /* The first screen has to hold the promise and the action. Everything else can scroll. */
+  .of-hero {
+    padding-block: 1.25rem 1.75rem;
+  }
+  .of-h1 {
+    font-size: clamp(1.75rem, 6vw, 3rem);
+    margin: 0.35rem 0 0.75rem;
+  }
+  .of-lead {
+    font-size: 1.05rem;
+    line-height: 1.55;
+    max-width: 46ch;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+  }
+  .of-block {
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .of-h2 {
+    font-size: 1.15rem;
+    margin-bottom: 0.7rem;
+  }
+  .of-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.55rem;
+    max-width: 52ch;
+  }
+  .of-list li {
+    padding-left: 1.4rem;
+    position: relative;
+    line-height: 1.5;
+  }
+  .of-list li::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--muted);
+  }
+  .of-list-yes li::before {
+    content: "✓";
+    color: var(--accent);
+  }
+  .of-compare p {
+    max-width: 52ch;
+    line-height: 1.6;
+  }
+  .of-steps {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.75rem;
+    max-width: 52ch;
+  }
+  .of-step-name {
+    display: block;
+    font-weight: 600;
+  }
+  .of-step-desc {
+    display: block;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  /* 3rem minimum: this is the one thing on the page that has to be tappable with a thumb,
+     and a button that is visible but not tappable is how the survey lost a day. */
+  .of-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.85rem 1.5rem;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .of-cta-top {
+    margin-bottom: 0.6rem;
+  }
+  .of-trust,
+  .of-legal {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.6rem;
+  }
+  .of-end p {
+    max-width: 46ch;
+    margin-bottom: 1rem;
+    color: var(--muted);
+  }
+  @media (pointer: coarse) {
+    .of-lead {
+      font-size: 1rem;
+    }
+    .of-cta {
+      width: 100%;
+    }
+  }
+</style>

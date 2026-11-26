@@ -1,0 +1,15 @@
+---
+// Croatian case studies at /hr/work/<slug>/ — built only from content/work/hr/.
+import { getCollection } from "astro:content";
+import WorkDetail from "../../../components/WorkDetail.astro";
+import { isEntryFor, entrySlug } from "../../../i18n";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("work", (entry) => isEntryFor(entry.id, "hr"));
+  return posts.map((post) => ({ params: { slug: entrySlug(post.id) }, props: { post } }));
+}
+
+const { post } = Astro.props;
+---
+
+<WorkDetail post={post} />

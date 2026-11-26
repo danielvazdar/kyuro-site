@@ -1,0 +1,236 @@
+---
+import { SITE, PIXEL_ENABLED, callUrl } from "../config";
+import ConsentPixel from "../components/ConsentPixel.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import Schema from "../components/Schema.astro";
+import type { SchemaNode } from "../schema";
+import { getCollection } from "astro:content";
+import { getLang, useCopy, path, otherLang, alternates, stripLang, HTML_LANG, isEntryFor } from "../i18n";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /**
+   * Set false on pages that exist in ONE language only (the survey is Croatian-only:
+   * nobody describes their own problem in a second language). Without this hreflang
+   * would advertise a non-existent URL to search engines, and the header's language
+   * switch would lead to a 404 — so on these pages it goes to the other language's home.
+   */
+  alternate?: boolean;
+  /** Page-specific share image (site-relative path, e.g. from getImage). Falls back to og-default. */
+  ogImage?: string;
+  /**
+   * Chrome-free shell for pages that are a single task, not a page of the site (the survey:
+   * Daniel, 2026-08-10). Nav, the "Dogovorite razgovor" CTA and the footer are every exit an
+   * ad-clicker needs to leave before answering anything, so a bare page ships none of them —
+   * the wordmark stays for trust but is deliberately NOT a link.
+   */
+  bare?: boolean;
+  /**
+   * Extra JSON-LD for pages that can say something more specific than "this is a page of
+   * the Kyuro site" — an FAQ, a service, a breadcrumb trail. The organisation and the site
+   * itself are always emitted, so a page that passes nothing is still described.
+   */
+  schema?: ReadonlyArray<SchemaNode>;
+  /**
+   * Keep the page out of search results without taking it off the site (the anketa, paused
+   * 2026-08-15: the campaign that fed it is stopped, but the page may be wanted again).
+   *
+   * ⚠️ `noindex` is a request to a crawler, not a lock: the URL still serves 200 to anyone
+   * who has it, which is exactly the point — a paused page must stay testable. Anything that
+   * must not be *reachable* needs a server rule, not a meta tag.
+   *
+   * Pair it with the sitemap `filter` in astro.config.mjs. A URL that is listed in the
+   * sitemap and marked noindex sends a crawler two opposite instructions, and the one it
+   * believes is not ours to choose.
+   */
+  noindex?: boolean;
+}
+
+// The URL is the single source of truth for language — no page has to pass it down,
+// so an English page can never accidentally render the Croatian header.
+const lang = getLang(Astro.url);
+
+// The /povezivanje/ family exists in Croatian only for now. The nav item is rendered from
+// the collection rather than hard-coded, so the English header stops offering it the moment
+// it would 404 — and starts offering it the moment English entries land.
+const hasConnections =
+  (await getCollection("connections", (e) => isEntryFor(e.id, lang))).length > 0;
+const t = useCopy(lang);
+
+const {
+  title = t.meta.title,
+  description = t.meta.description,
+  alternate = true,
+  ogImage = "/og-default.png",
+  bare = false,
+  schema = [],
+  noindex = false,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE.url).href;
+
+const home = path("/", lang);
+const other = otherLang(lang);
+const otherHref = alternate ? path(stripLang(Astro.url.pathname), other) : path("/", other);
+const hreflangs = alternate ? alternates(Astro.url.pathname) : [];
+// On the English contact page the header "Book a call" would reload the page it is on, so it
+// jumps to the form instead. English only: /hr/razgovor/ has no #contact-form.
+const navCallHref = lang === "en" && Astro.url.pathname === callUrl("en") ? "#contact-form" : callUrl(lang);
+---
+
+<!doctype html>
+<html lang={HTML_LANG[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="facebook-domain-verification" content="7xg1so09cvs42ooaj16u60g1jeagrm" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonical} />
+    {
+      /* Tells search engines the two language versions are the same page, not duplicates.
+         x-default points at English because that is the default language, at the root. */
+      hreflangs.map((alt) => (
+        <link rel="alternate" hreflang={HTML_LANG[alt.lang]} href={new URL(alt.href, SITE.url).href} />
+      ))
+    }
+    {
+      alternate && (
+        <link rel="alternate" hreflang="x-default" href={new URL(stripLang(Astro.url.pathname), SITE.url).href} />
+      )
+    }
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(ogImage, SITE.url).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={new URL(ogImage, SITE.url).href} />
+    <Schema lang={lang} nodes={schema} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"
+    />
+    {/* ★ 2026-09-05 — remember how this visitor arrived. The ad stamps utm_* on the landing URL
+        (often /usluge/), but the form is on /razgovor/, three taps later, and the CTA links carry
+        nothing — so every lead who read a page first reached the form untagged and the alert could
+        not say where they came from. Session-scoped: the tags die with the tab, a return visit a
+        week later is a new arrival. The two forms read this back (utmParams). Inline, so it runs
+        on the landing page before the visitor can click anything. */}
+    <script is:inline>
+      try {
+        var q = new URLSearchParams(location.search);
+        var utm = {};
+        ["source", "medium", "campaign", "content"].forEach(function (k) {
+          var v = q.get("utm_" + k);
+          if (v) utm[k] = v.slice(0, 160);
+        });
+        if (utm.source || utm.campaign) sessionStorage.setItem("kyuro_utm", JSON.stringify(utm));
+      } catch (e) {
+        /* storage blocked — the URL tags still work on a direct landing */
+      }
+    </script>
+    {
+      import.meta.env.PROD && (
+        <script
+          defer
+          src="https://analytics.danielworks.online/script.js"
+          data-website-id="05749ff0-95db-4483-9526-b343a2db7aa3"
+        />
+      )
+    }
+  </head>
+  <body class={bare ? "is-bare" : undefined}>
+    {
+      bare ? (
+        <header class="nav nav-bare">
+          <div class="wrap nav-inner">
+            <span class="wordmark" aria-label="Kyuro">
+              KYURO<span class="dot">.</span>
+            </span>
+          </div>
+        </header>
+      ) : (
+        <header class="nav">
+          <div class="wrap nav-inner">
+            <a class="wordmark" href={home}>KYURO<span class="dot">.</span></a>
+            <ul class="nav-links" id="site-nav">
+              {/* "Što radimo" and "Kako radimo" sit together (Daniel, 2026-08-05) — they are
+                  the same question asked twice, and splitting them read as two unrelated items. */}
+              <li><a href={path("/usluge/", lang)}>{t.nav.services}</a></li>
+              <li><a href={path("/about/", lang)}>{t.nav.about}</a></li>
+              <li><a href={path("/work/", lang)}>{t.nav.work}</a></li>
+              <li><a href={path("/za/", lang)}>{t.nav.industries}</a></li>
+              <li><a href={path("/platforme/", lang)}>{t.nav.platforms}</a></li>
+              {/* Only where the family exists — English has no /povezivanje/ yet, and a
+                  nav item pointing at a 404 is worse than a missing one. */}
+              {hasConnections && (
+                <li><a href={path("/povezivanje/", lang)}>{t.nav.connections}</a></li>
+              )}
+              {/* Croatian only: the English site sells on a free call and a written scope, and
+                  its home FAQ says why there is no price list (Daniel, 2026-10-20). */}
+              {lang === "hr" && <li><a href={path("/pricing", lang)}>{t.nav.pricing}</a></li>}
+              <li><a href={path("/contact/", lang)}>{t.nav.contact}</a></li>
+              <li>
+                <a href={otherHref} hreflang={HTML_LANG[other]} data-umami-event="lang-switch">
+                  {t.languageSwitch}
+                </a>
+              </li>
+            </ul>
+            <a class="btn btn-primary" href={navCallHref} rel="noopener noreferrer" data-umami-event="cta-call">{t.nav.bookCall}</a>
+            <button
+              class="nav-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="site-nav"
+              aria-label={t.nav.menu}
+            >
+              <span class="nav-toggle-bar" aria-hidden="true"></span>
+              <span class="nav-toggle-bar" aria-hidden="true"></span>
+              <span class="nav-toggle-bar" aria-hidden="true"></span>
+            </button>
+          </div>
+        </header>
+      )
+    }
+
+    {/* Astro hoists this into the page bundle regardless of where it sits, so it stays
+        outside the branch above; the null guards make it a no-op on a bare page. */}
+    <script>
+      // Mobile menu. The links were simply display:none under 860px while the site grew
+      // subpages — a phone had no way to reach /pricing at all.
+      const nav = document.querySelector(".nav");
+      const toggle = document.querySelector(".nav-toggle");
+      if (nav && toggle) {
+        const close = () => {
+          nav.classList.remove("is-open");
+          toggle.setAttribute("aria-expanded", "false");
+        };
+        toggle.addEventListener("click", () => {
+          const open = nav.classList.toggle("is-open");
+          toggle.setAttribute("aria-expanded", String(open));
+        });
+        for (const a of nav.querySelectorAll(".nav-links a")) {
+          a.addEventListener("click", close);
+        }
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") close();
+        });
+        document.addEventListener("click", (e) => {
+          if (e.target instanceof Node && !nav.contains(e.target)) close();
+        });
+      }
+    </script>
+
+    <slot />
+
+    {!bare && <SiteFooter />}
+
+    <ConsentPixel />
+  </body>
+</html>

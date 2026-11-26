@@ -1,0 +1,98 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../config";
+import { path } from "../i18n";
+
+/**
+ * ⚠ DRAFT — English twin of /terms; keep in step. Not reviewed by a lawyer.
+ * Website terms of use only. The terms of the work (MSA) are the Croatian Opći uvjeti,
+ * sent with every order.
+ */
+const updated = "20 October 2026";
+---
+
+<Base
+  title="Terms of use — Kyuro"
+  description="Terms of use for kyuro.tech: who we are, what the site is and isn't, forms and bookings, copyright and liability."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">Terms of use</span>
+        <h1 class="display">The rules for this website.</h1>
+        <p class="lede">
+          These terms cover using kyuro.tech. The work itself is governed by our General Terms of
+          Service, which you receive with every order.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2>Who we are</h2>
+        <p>
+          This site is run by <strong>{SITE.legal}</strong>, Zadarska 24, 31000 Osijek, Croatia.
+          Contact: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>,{" "}
+          <a href={SITE.phoneHref}>{SITE.phoneDisplay}</a>.
+        </p>
+
+        <h2>Who we work for</h2>
+        <p>
+          We serve <strong>companies, sole traders and other businesses</strong>, not consumers.
+          If you contact us on behalf of a company, you confirm you may represent it in that
+          enquiry.
+        </p>
+
+        <h2>The site is not an offer</h2>
+        <p>
+          Service descriptions, examples and savings estimates on this site are for
+          information. Only a written order confirmed by both sides, together with our General
+          Terms of Service, is binding. Savings examples are estimates, not a guaranteed result.
+        </p>
+
+        <h2>Forms, surveys and bookings</h2>
+        <ul>
+          <li>Enter truthful information, and only information you're allowed to share.</li>
+          <li>
+            Don't send us other people's personal data, passwords or special-category data
+            (health and the like). We agree a secure way to exchange access details.
+          </li>
+          <li>
+            What happens to the data you send is described on our{" "}
+            <a href={path("/privacy/", "en")}>Privacy</a> page.
+          </li>
+        </ul>
+
+        <h2>What's not allowed</h2>
+        <p>
+          Don't use the site or its forms for spam, automated bulk submission or scraping,
+          attempts at unauthorised access, or disrupting the site. Report security issues as
+          described on our <a href={path("/security/#report", "en")}>Security</a> page.
+        </p>
+
+        <h2>Copyright</h2>
+        <p>
+          The site's text, graphics and design belong to Kyuro unless stated otherwise. Names and
+          logos of other software and companies belong to their owners and are used only to
+          describe what our systems work with; it doesn't mean those owners endorse or partner
+          with us.
+        </p>
+
+        <h2>Liability</h2>
+        <p>
+          We work to keep the site accurate and current, but don't guarantee it is complete or
+          always available. We aren't responsible for the content of external sites we link to.
+          Nothing in these terms limits liability that the law does not allow to be limited.
+        </p>
+
+        <h2>Governing law</h2>
+        <p>Croatian law applies. The competent court in Osijek has jurisdiction over disputes.</p>
+
+        <h2>Changes</h2>
+        <p>
+          We may update these terms; the version published here applies. Last updated: {updated}
+        </p>
+      </div>
+    </section>
+  </main>
+</Base>

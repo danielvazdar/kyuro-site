@@ -1,0 +1,95 @@
+---
+import Base from "../../layouts/Base.astro";
+import { SITE } from "../../config";
+
+/**
+ * ⚠ DRAFT — Daniel reviews before deploy; not reviewed by a lawyer.
+ * Mirrors what the contracts already say (OPCI-UVJETI §2, §7, §8, §12; NARUDZBA "jamstvo
+ * povrata"; BLUEPRINT.md §6). Two rules here are NEW and need Daniel's yes: full refund of the
+ * Blueprint if cancelled before work starts, and no refund of a started maintenance year.
+ */
+const updated = "19. rujna 2026.";
+---
+
+<Base
+  title="Povrat novca — Kyuro"
+  description="Kada Kyuro vraća novac: Blueprint, izrada po narudžbi, jamstvo povrata, raskid prije isporuke i održavanje."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">Povrat novca</span>
+        <h1 class="display">Kada vraćamo novac, a kada ne.</h1>
+        <p class="lede">
+          Unaprijed i jasno, da ne bude iznenađenja. Radimo samo s poslovnim subjektima, pa
+          zakonsko pravo potrošača na odustanak od 14 dana ovdje ne vrijedi. Zato su pravila
+          napisana ovdje i u svakoj narudžbi.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2>Blueprint (analiza i prijedlog rješenja)</h2>
+        <ul>
+          <li>Plaća se unaprijed.</li>
+          <li>
+            <strong>Ako otkažete prije nego što počnemo raditi</strong>, vraćamo cijeli iznos.
+          </li>
+          <li>
+            Kad rad počne, iznos se ne vraća, jer je to plaćeni rad. Umjesto toga,
+            <strong>cijeli se iznos odbija od cijene izrade</strong> ako je naručite u roku od 90
+            dana od isporuke Blueprinta.
+          </li>
+        </ul>
+
+        <h2>Izrada po narudžbi</h2>
+        <ul>
+          <li>
+            Dinamika plaćanja piše u narudžbi. Ako ne piše: 50 % pri potpisu, 50 % nakon što
+            prihvatite isporuku.
+          </li>
+          <li>
+            <strong>Raskid prije prihvaćanja</strong> je moguć uz pisanu obavijest od 14 dana.
+            Plaćate rad odrađen do tada, dobivate izrađeno u upotrebljivom obliku, a ostatak
+            uplaćenog vraćamo.
+          </li>
+          <li>
+            <strong>Ako isporuka ne ispuni kriterije prihvaćanja</strong> iz narudžbe, ispravljamo
+            je bez naplate. Kvarove u 30 dana nakon prihvaćanja također ispravljamo besplatno.
+            Jamstvo znači ispravak, a ne povrat novca.
+          </li>
+        </ul>
+
+        <h2>Jamstvo povrata</h2>
+        <p>
+          Kod nekih manjih poslova i pilota u narudžbi piše <strong>jamstvo povrata</strong> s
+          uvjetom koji možete sami provjeriti (na primjer: „datoteka se ne učita u Vaš program").
+          Ako uvjet nije ispunjen, vraćamo cijeli iznos. Vrijedi samo kad je upisano u narudžbu.
+        </p>
+
+        <h2>Održavanje</h2>
+        <ul>
+          <li>Ugovara se na godinu dana i plaća unaprijed. Nema automatskog produženja.</li>
+          <li>Započeta godina održavanja ne vraća se ako ga prestanete koristiti.</li>
+          <li>
+            Ako održavanje prestanemo pružati mi, vraćamo razmjerni dio za neiskorištene
+            mjesece.
+          </li>
+        </ul>
+
+        <h2>Kako se novac vraća</h2>
+        <p>
+          Na račun s kojeg je uplaćeno, u roku od <strong>8 dana</strong> od pisanog zahtjeva ili
+          raskida, uz storno računa. Zahtjev pošaljite na{" "}
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+        </p>
+
+        <p>
+          Ako se ova stranica i Vaša potpisana narudžba razlikuju, vrijedi narudžba. Posljednje
+          ažuriranje: {updated}
+        </p>
+      </div>
+    </section>
+  </main>
+</Base>

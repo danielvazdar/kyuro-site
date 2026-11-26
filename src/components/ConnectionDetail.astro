@@ -1,0 +1,290 @@
+---
+/**
+ * /povezivanje/<slug>/ — one pair of programs, one URL.
+ *
+ * ⚠️ These have URLs of their own on purpose, which the platform and industry families
+ * deliberately do NOT (collapsed 2026-08-05, because 30 subpages restated their hub with a
+ * product name swapped in and nobody ever searched for them). The difference is the whole
+ * justification for this family: somebody types "uvoz izvoda u Synesis" and lands here, on
+ * a page about that program's actual import route. If a pair cannot say something specific
+ * and true in `door.facts`, it must not get a page — a thin one costs more than no page.
+ *
+ * Croatian only for now: the English site has no `connections` entries, so no /en/ route
+ * exists and the header's language switch is turned off per page.
+ */
+import type { CollectionEntry } from "astro:content";
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import { SITE, callUrl } from "../config";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+import { breadcrumbNode, serviceNode } from "../schema";
+
+interface Props {
+  entry: CollectionEntry<"connections">;
+}
+
+const { entry } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const d = entry.data;
+
+// Other pairs that share a destination — the internal linking that makes a page family
+// worth more than its pages. Same language only, and never a link back to this page.
+const siblings = (await getCollection("connections", (e) => isEntryFor(e.id, lang)))
+  .filter((e) => e.id !== entry.id && e.data.groupKey === d.groupKey)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const schema = [
+  breadcrumbNode([
+    { name: SITE.name, href: path("/", lang) },
+    { name: t.connectionPage.hubHeading, href: path("/povezivanje/", lang) },
+    { name: d.name, href: Astro.url.pathname },
+  ]),
+  serviceNode({
+    name: d.name,
+    description: d.metaDescription,
+    url: new URL(Astro.url.pathname, SITE.url).href,
+  }),
+];
+---
+
+<Base title={d.metaTitle} description={d.metaDescription} alternate={false} schema={schema}>
+  <main>
+    <header class="page-head">
+      <div class="wrap">
+        <a class="conn-back" href={path("/povezivanje/", lang)}>{t.connectionPage.backToAll}</a>
+        <span class="eyebrow">{t.connectionPage.kicker}</span>
+        <h1 class="display">{d.hero.headline}</h1>
+        <p class="lede">{d.hero.sub}</p>
+        <p class="conn-pair">
+          <span>{d.from}</span>
+          <span class="conn-arrow" aria-hidden="true">→</span>
+          <span>{d.to}</span>
+        </p>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="wrap conn-cols">
+        <div class="conn-main">
+          <h2 class="conn-h2">{t.connectionPage.doorHead}</h2>
+          <h3 class="conn-h3">{d.door.title}</h3>
+          <p>{d.door.body}</p>
+          <dl class="conn-facts">
+            {
+              d.door.facts.map((fact) => (
+                <div class="conn-fact">
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="section conn-steps-sec">
+      <div class="wrap">
+        <h2 class="conn-h2">{t.connectionPage.stepsHead}</h2>
+        <ol class="conn-steps">
+          {
+            d.steps.map((step, i) => (
+              <li>
+                <span class="conn-step-n" aria-hidden="true">{i + 1}</span>
+                <div>
+                  <h3>{step.title}</h3>
+                  <p>{step.desc}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap conn-cols">
+        {/* The honesty block. A prepared file is not a completed import, and every page
+            in this family says so in its own words — that boundary is the reason a
+            reader can believe the rest of the page. */}
+        <div class="conn-boundary">
+          <h2 class="conn-h2">{t.connectionPage.boundaryHead}</h2>
+          <h3 class="conn-h3">{d.boundary.title}</h3>
+          <p>{d.boundary.body}</p>
+        </div>
+
+        <div class="conn-prepare">
+          <h2 class="conn-h2">{t.connectionPage.prepareHead}</h2>
+          <ul>
+            {d.prepare.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {
+      siblings.length > 0 && (
+        <section class="section conn-siblings">
+          <div class="wrap">
+            <h2 class="conn-h2">{t.connectionPage.groupLabel}: {d.to}</h2>
+            <ul class="conn-sib-list">
+              {siblings.map((sib) => (
+                <li>
+                  <a href={`${path("/povezivanje/", lang)}${entrySlug(sib.id)}/`}>{sib.data.name}</a>
+                </li>
+              ))}
+            </ul>
+            <a class="conn-viewall" href={path("/povezivanje/", lang)}>{t.connectionPage.viewAll}</a>
+          </div>
+        </section>
+      )
+    }
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2>{d.closing.title}</h2>
+        <p>{d.closing.body}</p>
+        <a class="btn btn-primary" href={callUrl(lang)}>{t.connectionPage.ctaPrimary}</a>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .conn-back {
+    display: inline-block;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    opacity: 0.8;
+  }
+
+  .conn-pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.4rem;
+    font-weight: 600;
+  }
+
+  .conn-arrow {
+    opacity: 0.55;
+  }
+
+  .conn-cols {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 860px) {
+    .conn-cols:has(.conn-boundary) {
+      grid-template-columns: 1.4fr 1fr;
+    }
+  }
+
+  .conn-h2 {
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-bottom: 0.9rem;
+  }
+
+  .conn-h3 {
+    font-size: 1.35rem;
+    line-height: 1.3;
+    margin-bottom: 0.7rem;
+  }
+
+  .conn-facts {
+    margin-top: 1.8rem;
+    display: grid;
+    gap: 0;
+  }
+
+  .conn-fact {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.9rem 0;
+    border-top: 1px solid currentColor;
+    border-color: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  @media (min-width: 640px) {
+    .conn-fact {
+      grid-template-columns: 13rem 1fr;
+      gap: 1.5rem;
+      align-items: baseline;
+    }
+  }
+
+  .conn-fact dt {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .conn-fact dd {
+    margin: 0;
+    opacity: 0.85;
+  }
+
+  .conn-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.6rem;
+  }
+
+  @media (min-width: 860px) {
+    .conn-steps {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2rem 2.5rem;
+    }
+  }
+
+  .conn-steps li {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .conn-step-n {
+    flex: 0 0 auto;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border: 1px solid currentColor;
+    border-color: color-mix(in srgb, currentColor 30%, transparent);
+  }
+
+  .conn-steps h3 {
+    font-size: 1.05rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .conn-prepare ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .conn-sib-list {
+    list-style: none;
+    margin: 0 0 1.2rem;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.4rem;
+  }
+
+  .conn-viewall {
+    font-size: 0.92rem;
+  }
+</style>

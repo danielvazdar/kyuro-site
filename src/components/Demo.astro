@@ -1,0 +1,716 @@
+---
+/**
+ * "Sve počinje jednim razgovorom" — a close copy of the reference layout Daniel
+ * picked (automationagency.com's Concierge section), replacing the first card version
+ * he rejected. What the reference does and this reproduces:
+ *
+ *  - left: heading with italic emphasis, intro, a four-step rail where the ACTIVE step
+ *    is highlighted as a tinted card with a filled icon, a soft hint card, and the
+ *    booking CTA;
+ *  - right: a chat window — title bar, agent message with avatar and role label, the
+ *    customer's reply right-aligned in a tinted bubble, and an input bar with icons.
+ *
+ * ★ The rail is a TAB LIST, not decoration (Daniel, 2026-08-05: "still not clickable
+ * carousel?"). Clicking a step swaps the window to that step's slice of the same
+ * conversation, so one window carries the visitor from the first message through the
+ * Blueprint, the approval and the delivered system. It also auto-advances once, so the
+ * section demonstrates its own interactivity to someone who never clicks — and stops
+ * the moment the visitor takes over, because a carousel that keeps moving under a
+ * reader's hands is worse than one that never moved.
+ *
+ * The customer's message names SEVERAL different chores on purpose. The first version
+ * of this section walked one quote-automation through four steps, and Daniel's read
+ * was exact: "it reads as 'we sell you an automation that sends quotes'". A chat where
+ * the customer lists unanswered enquiries + evening quote-writing + double data entry
+ * keeps the offer broad — the conversation is the product's front door, not one workflow.
+ *
+ * Resilience contract: the markup renders step 1 complete and every other panel
+ * `hidden`, so no-JS and reduced-motion visitors get a finished, readable section —
+ * they simply don't get the switching. The window is captioned "primjer razgovora":
+ * the people are illustrative.
+ */
+import { callUrl } from "../config";
+import { getLang, useCopy } from "../i18n";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const d = t.demo;
+---
+
+<section class="section demo" id="demo">
+  <div class="wrap">
+    <div class="demo-grid" data-demo>
+      <div class="demo-left">
+        <h2 class="display demo-title">
+          {d.headingLead} <em>{d.headingEm}</em>
+        </h2>
+        <p class="demo-intro">{d.intro}</p>
+
+        <ol class="demo-steps" role="tablist" aria-label={d.headingLead}>
+          {
+            d.steps.map((step, i) => (
+              <li>
+                <button
+                  class:list={["demo-step", { "is-active": i === 0 }]}
+                  type="button"
+                  role="tab"
+                  id={`demo-tab-${i}`}
+                  aria-controls={`demo-panel-${i}`}
+                  aria-selected={i === 0 ? "true" : "false"}
+                  tabindex={i === 0 ? 0 : -1}
+                  data-step={i}
+                >
+                  <span class="demo-step-icon" aria-hidden="true">
+                    {
+                      i === 0 ? (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z" />
+                        </svg>
+                      ) : i === 1 ? (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="11" cy="11" r="6" />
+                          <path d="m20 20-4.2-4.2" />
+                        </svg>
+                      ) : i === 2 ? (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="m8.5 12 2.5 2.5 4.5-5" />
+                        </svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M14.5 4.5 19 9l-9.5 9.5H5V14L14.5 4.5Z" />
+                          <path d="m12.5 6.5 4 4" />
+                        </svg>
+                      )
+                    }
+                  </span>
+                  <span class="demo-step-body">
+                    <span class="demo-step-title">{step.title}</span>
+                    <span class="demo-step-desc">{step.desc}</span>
+                  </span>
+                </button>
+              </li>
+            ))
+          }
+        </ol>
+
+        <div class="demo-hint">
+          <span class="demo-hint-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z" />
+              <path d="M6 11a6 6 0 0 0 12 0" />
+              <path d="M12 17v3.5" />
+            </svg>
+          </span>
+          <div>
+            <h3>{d.hint.title}</h3>
+            <p>{d.hint.body}</p>
+          </div>
+        </div>
+
+        <a
+          class="btn btn-primary demo-cta"
+          href={callUrl(lang)}
+          rel="noopener noreferrer"
+          data-umami-event="cta-call-demo">{d.cta}</a
+        >
+      </div>
+
+      <figure class="demo-window">
+        <div class="demo-bar">
+          <span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="demo-bar-title">{d.chat.windowTitle}</span>
+          <span class="demo-bar-caption">{d.chat.windowCaption}</span>
+        </div>
+
+        {
+          d.steps.map((step, i) => (
+            <div
+              class="demo-chat"
+              role="tabpanel"
+              id={`demo-panel-${i}`}
+              aria-labelledby={`demo-tab-${i}`}
+              data-panel={i}
+              hidden={i !== 0}
+            >
+              {step.messages.map((msg) =>
+                msg.from === "agent" ? (
+                  <div class="demo-msg demo-msg-agent">
+                    <span class="demo-avatar demo-avatar-agent" aria-hidden="true">
+                      {d.chat.agentName.slice(0, 1)}
+                    </span>
+                    <div>
+                      <span class="demo-msg-name">{d.chat.agentName}</span>
+                      <div class="demo-bubble demo-bubble-agent">
+                        <span class="demo-role">{d.chat.agentRole}</span>
+                        <p>{msg.text}</p>
+                        {msg.note && (
+                          <span class="demo-attach">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M14 3v5h5" />
+                              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+                            </svg>
+                            {msg.note}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div class="demo-msg demo-msg-user">
+                    <div>
+                      <span class="demo-msg-name demo-msg-name-user">{d.chat.userName}</span>
+                      <div class="demo-bubble demo-bubble-user">
+                        <p>{msg.text}</p>
+                      </div>
+                    </div>
+                    <span class="demo-avatar demo-avatar-user" aria-hidden="true">
+                      {d.chat.userName.slice(0, 1)}
+                    </span>
+                  </div>
+                ),
+              )}
+            </div>
+          ))
+        }
+
+        <div class="demo-input" aria-hidden="true">
+          <svg class="demo-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 6" />
+          </svg>
+          <span class="demo-input-ph">{d.chat.inputPlaceholder}</span>
+          <svg class="demo-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z" />
+            <path d="M6 11a6 6 0 0 0 12 0" />
+            <path d="M12 17v3.5" />
+          </svg>
+          <span class="demo-send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m4 12 16-7-5 16-3.5-6L4 12Z" />
+            </svg>
+          </span>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector("[data-demo]");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (root) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>(".demo-step")];
+    const panels = [...root.querySelectorAll<HTMLElement>(".demo-chat")];
+
+    if (tabs.length && tabs.length === panels.length) {
+      let active = 0;
+      let taken = false; // the visitor has driven it — auto-advance never resumes
+      let timer = 0;
+
+      const select = (next: number, { focus = false } = {}) => {
+        active = (next + tabs.length) % tabs.length;
+        tabs.forEach((tab, i) => {
+          const on = i === active;
+          tab.classList.toggle("is-active", on);
+          tab.setAttribute("aria-selected", String(on));
+          tab.tabIndex = on ? 0 : -1;
+          panels[i].hidden = !on;
+        });
+        // Replay the message entrance for the panel that just appeared.
+        const panel = panels[active];
+        panel.classList.remove("is-live-chat");
+        void panel.offsetWidth;
+        panel.classList.add("is-live-chat");
+        if (focus) tabs[active].focus();
+      };
+
+      const stop = () => {
+        taken = true;
+        window.clearTimeout(timer);
+      };
+
+      // Auto-advance once through the ladder, then stop at the last step. A loop
+      // would keep yanking the panel away from someone still reading step 4.
+      const queue = () => {
+        if (taken || reduced || active >= tabs.length - 1) return;
+        timer = window.setTimeout(() => {
+          if (taken) return;
+          select(active + 1);
+          queue();
+        }, 5200);
+      };
+
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => {
+          stop();
+          select(i);
+        });
+        tab.addEventListener("keydown", (e) => {
+          const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1
+            : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1
+            : 0;
+          if (!step) return;
+          e.preventDefault();
+          stop();
+          select(active + step, { focus: true });
+        });
+      });
+
+      if (!reduced) {
+        root.classList.add("is-animated");
+        const reveal = (el: Element | null, cls: string, after?: () => void) => {
+          if (!el) return;
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  root.classList.add(cls);
+                  io.disconnect();
+                  after?.();
+                }
+              }
+            },
+            // Two observers, not one: on a phone the stacked grid is taller than the
+            // screen, so a single observer on the grid at 0.35 could never reach its
+            // threshold — which held every bubble at opacity 0 forever.
+            { threshold: 0.25 },
+          );
+          io.observe(el);
+        };
+        reveal(root.querySelector(".demo-left"), "is-live-left");
+        reveal(root.querySelector(".demo-window"), "is-live-window", () => {
+          panels[active].classList.add("is-live-chat");
+          queue();
+        });
+      }
+    }
+  }
+</script>
+
+<style>
+  .demo-grid {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 900px) {
+    .demo-grid {
+      grid-template-columns: minmax(0, 10fr) minmax(0, 11fr);
+      gap: clamp(2rem, 4vw, 3.5rem);
+      align-items: center;
+    }
+  }
+
+  /* --- left: heading, steps, hint ------------------------------------------- */
+
+  .demo-title {
+    font-size: clamp(1.9rem, 4vw, 2.9rem);
+    text-wrap: balance;
+    margin-bottom: 1rem;
+  }
+
+  .demo-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .demo-intro {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 46ch;
+    margin-bottom: 1.8rem;
+  }
+
+  .demo-steps {
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .demo-step {
+    display: flex;
+    gap: 0.95rem;
+    align-items: flex-start;
+    width: 100%;
+    padding: 0.9rem 1rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .demo-step:hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+
+  .demo-step:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* The selected step gets the card treatment — the reference's move, now driven by
+     which panel is showing rather than hard-coded to the first. */
+  .demo-step.is-active {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-bright) 10%, var(--bg-raised)),
+      var(--bg-raised)
+    );
+    border-color: color-mix(in srgb, var(--accent-bright) 40%, transparent);
+    box-shadow: 0 8px 22px rgba(27, 29, 24, 0.07);
+  }
+
+  .demo-step-icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--muted);
+    transition: background 180ms ease, color 180ms ease, border-radius 180ms ease;
+  }
+
+  .demo-step-icon svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .demo-step.is-active .demo-step-icon {
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--bg-raised);
+  }
+
+  .demo-step-body {
+    display: block;
+  }
+
+  .demo-step-title {
+    display: block;
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 640;
+    font-size: 1.02rem;
+  }
+
+  .demo-step.is-active .demo-step-title {
+    color: var(--accent);
+  }
+
+  .demo-step-desc {
+    display: block;
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 0.15rem;
+  }
+
+  .demo-hint {
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+    margin-top: 1.2rem;
+    padding: 0.95rem 1rem;
+    border-radius: 12px;
+    background: color-mix(in srgb, #46607a 8%, var(--bg-raised));
+  }
+
+  .demo-hint-icon {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    color: #3e566d;
+    background: color-mix(in srgb, #46607a 14%, transparent);
+  }
+
+  .demo-hint-icon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .demo-hint h3 {
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .demo-hint p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 0.15rem;
+  }
+
+  .demo-cta {
+    margin-top: 1.4rem;
+  }
+
+  /* --- right: the chat window ------------------------------------------------ */
+
+  .demo-window {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.6) inset,
+      0 22px 52px rgba(27, 29, 24, 0.14);
+  }
+
+  .demo-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--ink) 4%, var(--bg-raised));
+  }
+
+  .demo-dots {
+    display: flex;
+    gap: 0.3rem;
+  }
+
+  .demo-dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--line);
+  }
+
+  .demo-dots i:first-child {
+    background: var(--accent-bright);
+  }
+
+  .demo-bar-title {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 600;
+    font-size: 0.86rem;
+  }
+
+  .demo-bar-caption {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .demo-chat {
+    padding: 1.4rem 1.2rem;
+    display: grid;
+    gap: 1.3rem;
+    min-height: 17rem;
+    align-content: start;
+    flex: 1;
+  }
+
+  /* A hidden panel must not keep occupying grid space. */
+  .demo-chat[hidden] {
+    display: none;
+  }
+
+  .demo-msg {
+    display: flex;
+    gap: 0.7rem;
+    align-items: flex-start;
+    max-width: 88%;
+  }
+
+  .demo-msg-user {
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+
+  .demo-avatar {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .demo-avatar-agent {
+    background: var(--accent);
+    color: var(--bg-raised);
+  }
+
+  .demo-avatar-user {
+    background: var(--ink);
+    color: var(--bg-raised);
+  }
+
+  .demo-msg-name {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+
+  .demo-msg-name-user {
+    text-align: right;
+  }
+
+  .demo-bubble {
+    border-radius: 12px;
+    padding: 0.8rem 1rem;
+  }
+
+  .demo-bubble-agent {
+    background: var(--bg);
+    border: 1px solid var(--line-soft);
+    border-top-left-radius: 4px;
+  }
+
+  .demo-bubble-user {
+    background: color-mix(in srgb, var(--accent-bright) 16%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--accent-bright) 32%, transparent);
+    border-top-right-radius: 4px;
+  }
+
+  .demo-role {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+
+  .demo-bubble p {
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .demo-attach {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent-bright) 14%, transparent);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+  }
+
+  .demo-attach svg {
+    width: 0.8rem;
+    height: 0.8rem;
+    flex: 0 0 auto;
+  }
+
+  /* --- input bar -------------------------------------------------------------- */
+
+  .demo-input {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0 1.2rem 1.2rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+  }
+
+  .demo-input-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--faint);
+    flex: 0 0 auto;
+  }
+
+  .demo-input-ph {
+    flex: 1;
+    font-size: 0.85rem;
+    color: var(--faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .demo-send {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg-raised);
+  }
+
+  .demo-send svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* --- entrance (script-gated: .is-animated only ever exists with JS) --------- */
+
+  .is-animated .demo-msg,
+  .is-animated .demo-input,
+  .is-animated .demo-steps li,
+  .is-animated .demo-hint,
+  .is-animated .demo-cta {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity 460ms ease,
+      transform 460ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  /* left rail: steps stagger in, then the hint, then the CTA */
+  .is-animated.is-live-left .demo-steps li,
+  .is-animated.is-live-left .demo-hint,
+  .is-animated.is-live-left .demo-cta {
+    opacity: 1;
+    transform: none;
+  }
+
+  .is-animated.is-live-left .demo-steps li:nth-child(1) { transition-delay: 100ms; }
+  .is-animated.is-live-left .demo-steps li:nth-child(2) { transition-delay: 220ms; }
+  .is-animated.is-live-left .demo-steps li:nth-child(3) { transition-delay: 340ms; }
+  .is-animated.is-live-left .demo-steps li:nth-child(4) { transition-delay: 460ms; }
+  .is-animated.is-live-left .demo-hint { transition-delay: 620ms; }
+  .is-animated.is-live-left .demo-cta { transition-delay: 760ms; }
+
+  /* the window frame, then each panel's messages as it becomes the active one */
+  .is-animated.is-live-window .demo-input {
+    opacity: 1;
+    transform: none;
+    transition-delay: 900ms;
+  }
+
+  .is-animated .demo-chat.is-live-chat .demo-msg-agent {
+    opacity: 1;
+    transform: none;
+    transition-delay: 120ms;
+  }
+
+  .is-animated .demo-chat.is-live-chat .demo-msg-user {
+    opacity: 1;
+    transform: none;
+    transition-delay: 620ms;
+  }
+</style>

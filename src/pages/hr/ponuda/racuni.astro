@@ -1,0 +1,10 @@
+---
+// WS2 offer page — all three render the same component so the OFFER is the only variable.
+// Copy lives in src/offers/copy.ts.
+import OfferPage from "../../../components/OfferPage.astro";
+import { OFFERS } from "../../../offers/copy";
+
+const offer = OFFERS.find((o) => o.slug === "racuni")!;
+---
+
+<OfferPage offer={offer} />

@@ -1,0 +1,48 @@
+---
+/**
+ * Renders the page's JSON-LD.
+ *
+ * Every page gets the same two nodes — the organisation behind the site and the site
+ * itself — and pages with something more specific to declare pass it in through `nodes`.
+ * Emitting the base pair from Base.astro means a new page describes itself to a search
+ * engine the day its file exists, the same way the footer builds itself from the content
+ * collections.
+ *
+ * Deliberately NOT declared anywhere:
+ * - `LocalBusiness` / `PostalAddress` — that type asks to be listed as a place with a
+ *   shopfront and opening hours, which Kyuro is not. The address on the privacy pages is
+ *   there because data-protection law requires a controller's seat; that is a different
+ *   thing from advertising a location.
+ * - `aggregateRating` / `review` — there are none. Inventing them is the most common way a
+ *   site earns a manual penalty.
+ * - `datePublished` on case studies — the work collection stores a `year` like
+ *   "2024 — danas", which is when the work ran, not when the page was published. Guessing a
+ *   date to satisfy a schema field would be inventing data.
+ *
+ * See src/schema.ts for the node builders.
+ */
+import type { Lang } from "../i18n";
+import { organizationNode, websiteNode, type SchemaNode } from "../schema";
+
+interface Props {
+  lang: Lang;
+  /** Page-specific nodes: FAQPage, Service, BreadcrumbList … */
+  nodes?: ReadonlyArray<SchemaNode>;
+}
+
+const { lang, nodes = [] } = Astro.props;
+
+const graph = {
+  "@context": "https://schema.org",
+  "@graph": [organizationNode(), websiteNode(lang), ...nodes],
+};
+
+/**
+ * `<` is escaped so a copy string containing "</script>" could never close this tag early.
+ * No current string does, but these copy files are rewritten by ChatGPT passes and by hand,
+ * and an injection that only appears after a future copy edit is the kind nobody looks for.
+ */
+const json = JSON.stringify(graph).replace(/</g, "\\u003c");
+---
+
+<script type="application/ld+json" is:inline set:html={json} />

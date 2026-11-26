@@ -1,0 +1,243 @@
+---
+/**
+ * /po-mjeri — landing page for the general awareness / traffic campaign (kyuro#58).
+ * Why it exists and what it must never show: see src/landing/po-mjeri.ts.
+ *
+ * `bare` shell, like /ponuda/*: nav and footer are exits a cold ad-clicker takes before reading
+ * anything. Mobile first — the ad traffic is ~100% Android phones in Meta's in-app browser —
+ * so heading, lead and CTA must fit the first screen.
+ *
+ * ⛔ The call CTA goes to the /razgovor qualification gate (callUrl("hr")), never to Cal.com.
+ * ⛔ No `target="_blank"` on tracked links: Umami only waits for the send on a same-tab link.
+ */
+import { Image } from "astro:assets";
+import Base from "../../layouts/Base.astro";
+import { SITE, callUrl } from "../../config";
+import { PO_MJERI as c } from "../../landing/po-mjeri";
+import nadzorna from "../../assets/po-mjeri/nadzorna.png";
+import efin from "../../assets/po-mjeri/efin.png";
+import portal from "../../assets/po-mjeri/portal.png";
+
+const IMAGES = { nadzorna, efin, portal } as const;
+
+const ctaHref = (pos: string) =>
+  `${callUrl("hr")}?utm_source=meta&utm_medium=paid&utm_campaign=${c.utmCampaign}&utm_content=${pos}`;
+---
+
+<Base title={c.metaTitle} description={c.metaDescription} alternate={false} bare>
+  <main class="pm">
+    <section class="pm-hero wrap">
+      <span class="eyebrow">{c.eyebrow}</span>
+      <h1 class="display pm-h1">{c.heading}</h1>
+      <p class="pm-lead">{c.lead}</p>
+      <div class="pm-ctas">
+        <a
+          class="pm-cta"
+          href={ctaHref("hero")}
+          data-umami-event="po-mjeri-cta"
+          data-umami-event-pos="hero">{c.ctaCall}</a
+        >
+        <a
+          class="pm-cta pm-cta-alt"
+          href={SITE.whatsapp}
+          rel="noopener noreferrer"
+          data-umami-event="po-mjeri-whatsapp"
+          data-umami-event-pos="hero">{c.ctaWhatsapp}</a
+        >
+      </div>
+      <p class="pm-note mono">{c.trustNote}</p>
+    </section>
+
+    <section class="wrap pm-block">
+      <h2 class="pm-h2">{c.servicesTitle}</h2>
+      <ul class="pm-services">
+        {
+          c.services.map((s) => (
+            <li>
+              <span class="pm-name">{s.name}</span>
+              <span class="pm-desc">{s.desc}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="wrap pm-block">
+      <h2 class="pm-h2">{c.examplesTitle}</h2>
+      <p class="pm-note">{c.examplesNote}</p>
+      <div class="pm-examples">
+        {
+          c.examples.map((e) => (
+            <figure class="pm-example">
+              <Image
+                src={IMAGES[e.image]}
+                alt={e.alt}
+                widths={[480, 768, 1200]}
+                sizes="(min-width: 900px) 40rem, 100vw"
+                loading="lazy"
+              />
+              <figcaption>
+                <span class="pm-name">{e.kind}</span>
+                <span class="pm-desc">{e.caption}</span>
+              </figcaption>
+            </figure>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="wrap pm-block">
+      <h2 class="pm-h2">{c.howTitle}</h2>
+      <ol class="pm-steps">
+        {
+          c.steps.map((s) => (
+            <li>
+              <span class="pm-name">{s.name}</span>
+              <span class="pm-desc">{s.desc}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="wrap pm-block pm-end">
+      <h2 class="pm-h2">{c.endTitle}</h2>
+      <p>{c.endBody}</p>
+      <div class="pm-ctas">
+        <a
+          class="pm-cta"
+          href={ctaHref("end")}
+          data-umami-event="po-mjeri-cta"
+          data-umami-event-pos="end">{c.ctaCall}</a
+        >
+        <a
+          class="pm-cta pm-cta-alt"
+          href={SITE.whatsapp}
+          rel="noopener noreferrer"
+          data-umami-event="po-mjeri-whatsapp"
+          data-umami-event-pos="end">{c.ctaWhatsapp}</a
+        >
+      </div>
+      <p class="pm-note">{SITE.legal}</p>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .pm {
+    padding-bottom: 3rem;
+  }
+  /* One column of copy: narrow the band on wide screens instead of centring text
+     (same reasoning and measurement as OfferPage.astro). Mobile layout is untouched. */
+  @media (min-width: 900px) {
+    .pm .wrap {
+      max-width: 40rem;
+    }
+  }
+  .pm-hero {
+    padding-block: 1.25rem 1.75rem;
+  }
+  .pm-h1 {
+    font-size: clamp(1.75rem, 6vw, 3rem);
+    margin: 0.35rem 0 0.75rem;
+  }
+  .pm-lead {
+    font-size: 1.05rem;
+    line-height: 1.55;
+    max-width: 46ch;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+  }
+  .pm-block {
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .pm-h2 {
+    font-size: 1.15rem;
+    margin-bottom: 0.7rem;
+  }
+  .pm-name {
+    display: block;
+    font-weight: 600;
+  }
+  .pm-desc {
+    display: block;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .pm-services {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.9rem;
+    max-width: 52ch;
+  }
+  .pm-examples {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  .pm-example {
+    margin: 0;
+  }
+  .pm-example img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .pm-example figcaption {
+    margin-top: 0.6rem;
+    max-width: 52ch;
+  }
+  .pm-steps {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.75rem;
+    max-width: 52ch;
+  }
+  .pm-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  /* 3rem minimum: the one thing on the page that must be tappable with a thumb. */
+  .pm-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.85rem 1.5rem;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .pm-cta-alt {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .pm-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.6rem;
+  }
+  .pm-end p {
+    max-width: 46ch;
+    margin-bottom: 1rem;
+    color: var(--muted);
+  }
+  @media (pointer: coarse) {
+    .pm-lead {
+      font-size: 1rem;
+    }
+    .pm-cta {
+      width: 100%;
+    }
+  }
+</style>

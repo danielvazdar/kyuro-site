@@ -1,0 +1,188 @@
+---
+/**
+ * "Svi alati s kojima radimo — i tko što plaća" — a close copy of the layout Daniel
+ * picked from ayautomate.com ("Inside the stack", 2026-08-05: *"how they listed the
+ * Platforms — I want to copy that"*).
+ *
+ * The layout is theirs: category rows, each with a "Category" label, the category
+ * name, and the tools in that category as logo + name + one line.
+ *
+ * ⛔ NO COST TALK. The original copy of this section carried who-pays-for-what badges;
+ * Daniel removed them twice, the second time site-wide: "Absolutely do not want to
+ * communicate that something is paid extra." Do not reintroduce a price, a "free plan",
+ * or a pay-per-use note here — the table is an index, not a bill.
+ *
+ * Categories come from the copy files; the tools come from the platforms
+ * collection via `groupKey`. A platform added tomorrow appears here with no edit
+ * — and any group that ends up empty is skipped rather than rendering a bare row.
+ */
+import { getCollection } from "astro:content";
+import PlatformLogo from "./PlatformLogo.astro";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const s = t.stack;
+
+const entries = (await getCollection("platforms", (e) => isEntryFor(e.id, lang))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const rows = s.groups
+  .map((group) => ({ group, items: entries.filter((e) => e.data.groupKey === group.key) }))
+  .filter((row) => row.items.length > 0);
+---
+
+<section class="section stack" id="stack">
+  <div class="wrap">
+    <div class="stack-rows">
+      {
+        rows.map((row) => (
+          <div class="stack-row">
+            <div class="stack-cat">
+              <span class="stack-cat-label">{s.categoryLabel}</span>
+              <h3>{row.group.name}</h3>
+            </div>
+            <ul class="stack-items">
+              {row.items.map((item) => (
+                <li>
+                  <a href={`${path("/platforme/", lang)}#${entrySlug(item.id)}`}>
+                    {/* The same mark the wall and the detail list use — the card carried
+                        only text while everything around it had logos (Daniel, 2026-08-05:
+                        "I need logos here too, in the cards"). */}
+                    <span class="stack-item-logo">
+                      <PlatformLogo logo={item.data.logo} name={item.data.name} />
+                    </span>
+                    <span class="stack-item-text">
+                      <span class="stack-item-name">{item.data.name}</span>
+                      <span class="stack-item-desc">{item.data.tagline}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+
+    <p class="ind-all">
+      <a href={path("/platforme/", lang)}>{s.viewAll}</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .stack-head {
+    max-width: 60ch;
+    margin-bottom: 2.4rem;
+  }
+
+  .stack-title {
+    font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+    text-wrap: balance;
+    margin: 0.9rem 0 0.9rem;
+  }
+
+  .stack-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .stack-intro {
+    color: var(--muted);
+  }
+
+  .stack-rows {
+    border-top: 1px solid var(--line);
+  }
+
+  .stack-row {
+    display: grid;
+    gap: 1.1rem;
+    padding-block: 1.6rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  @media (min-width: 860px) {
+    .stack-row {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+      gap: 2rem;
+      align-items: start;
+    }
+  }
+
+  .stack-cat-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 0.4rem;
+  }
+
+  .stack-cat h3 {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 660;
+    font-size: 1.12rem;
+  }
+
+
+  .stack-items {
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 700px) {
+    .stack-items {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+  }
+
+  .stack-items a {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 0.85rem 1rem;
+    border-radius: 10px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-soft);
+    text-decoration: none;
+    color: inherit;
+    transition:
+      border-color 160ms ease,
+      transform 160ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .stack-items a:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent-bright) 45%, var(--line));
+  }
+
+  .stack-item-logo {
+    flex: none;
+    margin-top: 0.1rem;
+  }
+
+  .stack-item-text {
+    min-width: 0;
+  }
+
+  .stack-item-name {
+    display: block;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .stack-item-desc {
+    display: block;
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    margin-top: 0.15rem;
+  }
+</style>

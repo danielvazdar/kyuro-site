@@ -1,0 +1,202 @@
+---
+/**
+ * The English home page at `/` (2026-10): Kyuro as a general studio — automation, AI systems
+ * and custom software for businesses, founders and agencies.
+ *
+ * A separate body from HomePage.astro on purpose. The Croatian home at /hr/ keeps its own
+ * structure (HeroVisual, BeforeAfter, Demo, LiveProof, LogoWall, industries grid) and its
+ * copy in hr.ts; this page has five services, three audiences, four steps and an FAQ, which
+ * the shared dictionary shape cannot carry without touching Croatian. Copy: home-en/copy.ts.
+ *
+ * Section order is the doc's: hero, video, what we build, tools, who we work with, work,
+ * how we work, FAQ, closing CTA. The FAQ has `id="faq"` because nginx sends the old
+ * /pricing URLs here — it answers "why aren't prices listed".
+ */
+import Base from "../layouts/Base.astro";
+import HeroVideo from "./HeroVideo.astro";
+import ServiceIcon from "./ServiceIcon.astro";
+import { callUrl } from "../config";
+import { path } from "../i18n";
+import { faqNode } from "../schema";
+import { HOME_EN as c } from "../home-en/copy";
+
+// Five services, four icons: AI inside a workflow reuses the "work that runs on its own" loop.
+const SERVICE_ICONS = ["loop", "link", "loop", "panel", "chart"] as const;
+const TILE_HUES = 4;
+
+// Built from the same array the FAQ renders, so the markup and the page cannot disagree.
+const schema = [faqNode(c.faq.items)];
+---
+
+<Base schema={schema}>
+  <main>
+    <section class="hero hero--video">
+      {/* Video first, full width, then the copy (Daniel, 2026-10-20). */}
+      <HeroVideo />
+      <div class="wrap">
+        <h1 class="display">{c.hero.heading}</h1>
+        <p class="lede">{c.hero.lede}</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href={callUrl("en")} data-umami-event="cta-call">{c.hero.ctaPrimary}</a>
+          <a class="btn btn-ghost" href={path("/work/", "en")}>{c.hero.ctaSecondary}</a>
+        </div>
+        <ul class="hero-points">
+          {
+            c.hero.points.map((point) => (
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 12 5.5 5.5L20 7" />
+                </svg>
+                {point}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="services">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{c.services.head}</h2>
+        </div>
+        <ul class="svc">
+          {
+            c.services.items.map((s, i) => (
+              <li>
+                <span class="svc-tile" data-tile={i % TILE_HUES} aria-hidden="true">
+                  <ServiceIcon name={SERVICE_ICONS[i]} />
+                </span>
+                <h3>{s.name}</h3>
+                <p>{s.desc}</p>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="tools"><strong>{c.services.toolsLabel}</strong> {c.services.tools}</p>
+      </div>
+    </section>
+
+    <section class="section section--raised" id="who">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{c.audiences.head}</h2>
+        </div>
+        <ul class="ind-grid">
+          {
+            c.audiences.items.map((a) => (
+              <li>
+                <div class="ind-card is-static">
+                  <h3>{a.name}</h3>
+                  <p>{a.desc}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="work">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{c.work.head}</h2>
+        </div>
+        <p class="lede section-intro">{c.work.intro}</p>
+        <ul class="ind-grid">
+          {
+            c.work.items.map((w) => (
+              <li>
+                {"slug" in w && w.slug ? (
+                  <a class="ind-card" href={path(`/work/${w.slug}/`, "en")}>
+                    <h3>{w.name}</h3>
+                    <p>{w.desc}</p>
+                    <span class="ind-arrow" aria-hidden="true">→</span>
+                  </a>
+                ) : (
+                  <div class="ind-card is-static">
+                    <h3>{w.name}</h3>
+                    <p>{w.desc}</p>
+                  </div>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section--raised" id="process">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{c.process.head}</h2>
+        </div>
+        <ol class="steps">
+          {
+            c.process.steps.map((step) => (
+              <li>
+                <h3>{step.name}</h3>
+                <p>{step.desc}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap pr-faq-wrap">
+        <div class="section-head">
+          <h2>{c.faq.head}</h2>
+        </div>
+        {
+          c.faq.items.map((item) => (
+            <details class="pr-faq">
+              <summary>
+                {item.q}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <p>{item.a}</p>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="display">{c.ctaBand.title}</h2>
+        <p>{c.ctaBand.body}</p>
+        <a class="btn btn-primary" href={callUrl("en")} data-umami-event="cta-call">{c.ctaBand.cta}</a>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  /* The doc's tools line: one plain sentence, not a logo wall. */
+  .tools {
+    margin-top: 1.6rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+    max-width: var(--measure);
+  }
+
+  .tools strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* Same card as the linked ones, minus the hover lift: nothing here to click. */
+  .ind-card.is-static:hover {
+    transform: none;
+    border-color: var(--line);
+    box-shadow: none;
+  }
+
+  .ind-card.is-static p {
+    padding-right: 0;
+  }
+</style>

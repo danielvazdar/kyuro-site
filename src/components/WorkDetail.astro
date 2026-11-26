@@ -1,0 +1,148 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getCollection, render } from "astro:content";
+import { Image, getImage } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import { SITE, callUrl } from "../config";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+import { workCover } from "./workCovers";
+import { breadcrumbNode } from "../schema";
+
+interface Props {
+  post: CollectionEntry<"work">;
+}
+
+const { post } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const { Content } = await render(post);
+
+// The "Prikaz" label is the site's standing honesty device for illustrative visuals.
+const cover = workCover(entrySlug(post.id));
+const coverLabel = lang === "hr" ? "Prikaz" : "Illustration";
+
+// Share preview: 1200×630 centre-crop of the cover, as JPEG — link scrapers
+// (WhatsApp, LinkedIn, Facebook) are unreliable with webp.
+const ogImage = cover
+  ? (await getImage({ src: cover, width: 1200, height: 630, fit: "cover", format: "jpeg" })).src
+  : undefined;
+
+// "Next" must stay inside the current language, or a Croatian reader is handed an
+// English article at the end of the page.
+const posts = (await getCollection("work", (entry) => isEntryFor(entry.id, lang))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const idx = posts.findIndex((p) => p.id === post.id);
+const next = posts[(idx + 1) % posts.length];
+
+// Case-study titles are deliberately long — they say what the system does, which
+// was the point of rewriting them. Google cuts a title around 60 characters, so
+// spending 9 of them on "— Kyuro" just pushes more of Daniel's own words off the
+// end; search results show the site name separately anyway. Append the suffix
+// only when it still fits. The headline on the page itself is untouched.
+// `metaTitle` in the frontmatter is a purpose-written short version; without one the
+// visible headline is used, which is right for the studies whose titles already fit.
+const SERP_TITLE_LIMIT = 60;
+const seoTitle = post.data.metaTitle ?? post.data.title;
+const branded = `${seoTitle} — Kyuro`;
+const metaTitle = branded.length <= SERP_TITLE_LIMIT ? branded : seoTitle;
+
+// The trail a visitor actually walked, using the same nav labels the header shows, so a
+// search result can display "kyuro.tech › Primjeri › …" instead of a bare URL.
+const schema = [
+  breadcrumbNode([
+    { name: SITE.name, href: path("/", lang) },
+    { name: t.nav.work, href: path("/work/", lang) },
+    { name: post.data.title, href: Astro.url.pathname },
+  ]),
+];
+---
+
+<Base title={metaTitle} description={post.data.summary} ogImage={ogImage} schema={schema}>
+  <main>
+    <article class="article">
+      <header class="page-head">
+        <div class="wrap">
+          <span class="eyebrow">{post.data.kicker} · {post.data.year} · {post.data.readTime}</span>
+          <h1 class="display">{post.data.title}</h1>
+          <p class="lede">{post.data.summary}</p>
+          <dl class="stats">
+            {
+              post.data.stats.map((s) => (
+                <div>
+                  <dd>{s.value}</dd>
+                  <dt>{s.label}</dt>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </header>
+
+      {
+        cover && (
+          <figure class="article-cover">
+            <div class="wrap">
+              <Image
+                src={cover}
+                alt={`${coverLabel} — ${post.data.title}`}
+                widths={[720, 1200, 1536]}
+                sizes="(max-width: 960px) 100vw, 900px"
+                loading="eager"
+              />
+              <figcaption>{coverLabel}</figcaption>
+            </div>
+          </figure>
+        )
+      }
+
+      <div class="wrap prose">
+        <Content />
+        <p class="stack-line">
+          {post.data.stack.map((c) => <span class="chip">{c}</span>)}
+        </p>
+      </div>
+
+      <footer class="article-next">
+        <div class="wrap">
+          <span class="k">{t.workPage.detail.next}</span>
+          <a href={path(`/work/${entrySlug(next.id)}/`, lang)}>{next.data.title} →</a>
+        </div>
+      </footer>
+
+      <section class="cta-band">
+        <div class="wrap">
+          <h2 class="display">{t.workPage.detail.ctaTitle}</h2>
+          <p>{t.workPage.detail.ctaBody}</p>
+          <a class="btn btn-primary" href={callUrl(lang)} rel="noopener noreferrer" data-umami-event="cta-call"
+            >{t.workPage.detail.ctaButton}</a
+          >
+        </div>
+      </section>
+    </article>
+  </main>
+</Base>
+
+<style>
+  .article-cover {
+    margin: clamp(1.6rem, 4vw, 2.8rem) 0 0;
+  }
+
+  .article-cover img {
+    width: 100%;
+    /* Width/height attributes alone stretch the box when the column narrows — the
+       /about/ portrait bug. height:auto keeps the ratio at every width. */
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid var(--line-soft);
+  }
+
+  .article-cover figcaption {
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+</style>

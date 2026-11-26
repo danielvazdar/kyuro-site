@@ -1,0 +1,157 @@
+---
+/**
+ * /about/ — "How we work", the English twin of the Croatian page: the process ladder
+ * merged with the old About (headshot, what makes the practice different).
+ *
+ * Since 2026-10 the lede and the prose are docs/COPY-EN-2026-10.md §9, verbatim, and the
+ * steps are the English home's (home-en/copy.ts), so this page and / cannot tell two stories.
+ */
+import Base from "../layouts/Base.astro";
+import { callUrl } from "../config";
+import { getLang, useCopy } from "../i18n";
+import { HOME_EN } from "../home-en/copy";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const { process } = HOME_EN;
+---
+
+<Base
+  title="What an automation project looks like — Kyuro"
+  description="Every engagement takes the same path: a conversation, a written plan, a custom build and a warranty. And meet who's behind Kyuro."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">How we work</span>
+        <h1 class="display">First we understand. Then we build.</h1>
+        <p class="lede">
+          Kyuro is a small studio of four people, led by founder and director Daniel Vazdar. We
+          build automation, AI systems and custom software for businesses, founders and agencies.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{process.head}</h2>
+          <span class="k">{t.home.process.kicker}</span>
+        </div>
+        <ol class="steps">
+          {
+            process.steps.map((step) => (
+              <li>
+                <h3>{step.name}</h3>
+                <p>{step.desc}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section--raised" id="about">
+      <div class="wrap">
+        <div class="about-grid">
+          <figure class="about-photo">
+            <img
+              src="/daniel.jpg"
+              alt="Daniel Vazdar, founder of Kyuro"
+              width="720"
+              height="1080"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>
+              <b>Daniel Vazdar</b>
+              <span>founder</span>
+            </figcaption>
+          </figure>
+
+          <div class="prose">
+            <span class="eyebrow">About</span>
+            <h2>How we're different</h2>
+            <p>
+              We care about making the work clear before we start. Every engagement begins with a
+              free call, followed by a written scope and an agreed fixed price. You steer the build
+              along the way, and you own the code and documentation.
+            </p>
+            <p>
+              We also care about knowing when to say no. If software isn't the answer, we say so on
+              the call. We connect through documented APIs and decline jobs that depend on
+              screen-scraping robots clicking through someone else's interface.
+            </p>
+            <p>
+              We build our own product, too. Expono is a platform for expo and event organizers,
+              covering registrations, exhibitors, floor plans and accreditation. We're building and
+              running it ourselves.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="display">Talk to the builder, not a sales team.</h2>
+        <p>Thirty minutes, free, no deck. Bring the one job that takes up most of your week.</p>
+        <a
+          class="btn btn-primary"
+          href={callUrl(lang)}
+          rel="noopener noreferrer"
+          data-umami-event="cta-call">Book a free Fit Call</a
+        >
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .about-grid {
+    display: grid;
+    gap: clamp(1.8rem, 4vw, 3.2rem);
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  @media (max-width: 760px) {
+    .about-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-photo {
+      max-width: 260px;
+    }
+  }
+
+  .about-photo img {
+    width: 100%;
+    /* Without this the width/height ATTRIBUTES win: the box narrows to the column but
+       keeps its 1080px attribute height, stretching the portrait 2.4x vertically. Found
+       by measuring the rendered box (260x1080) in QA, not by eyeballing the page. */
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid var(--line-soft);
+  }
+
+  .about-photo figcaption {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.7rem;
+  }
+
+  .about-photo b {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 620;
+  }
+
+  .about-photo span {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+</style>

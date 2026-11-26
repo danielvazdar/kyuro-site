@@ -1,0 +1,278 @@
+---
+import { getLang, useCopy, path } from "../i18n";
+
+// The banner is legally-facing text, so it follows the page's language like all copy.
+const lang = getLang(Astro.url);
+const c = useCopy(lang).consent;
+/**
+ * Consent banner + Meta Pixel, default-denied.
+ *
+ * Implements the funnel's ARCHITECTURE §6.1 decision (Option A: banner + Meta Consent Mode)
+ * on the marketing site, so ad-account warm-up traffic fires real pixel events without
+ * setting a single tracking cookie before the visitor chooses.
+ *
+ * Also gates the Google Ads tag (gtag.js), the same way: the script is not fetched until
+ * the visitor accepts. Consent Mode is set too, so ad_personalization and analytics_storage
+ * stay denied even after Accept — we measure ad clicks, we don't build audiences.
+ *
+ * Renders NOTHING while neither tracker is configured. A consent banner that gates no
+ * tracker is just noise — and asking for consent you don't act on is worse than not asking.
+ *
+ * The `kyuro_consent` cookie is set on `.kyuro.tech` so the choice carries to
+ * `webinar.kyuro.tech` when the funnel pages land, per the one-scheme intent of §6.1.
+ */
+import { META_PIXEL_ID as pixelId, GOOGLE_ADS_ID as googleAdsId } from "../config";
+---
+
+{
+  (pixelId || googleAdsId) && (
+    <Fragment>
+      <div
+        id="consent"
+        class="consent"
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="consent-title"
+        hidden
+      >
+        <div class="consent-inner">
+          <div class="consent-copy">
+            <p id="consent-title" class="consent-title">{c.title}</p>
+            <p class="consent-text">
+              {c.text} <a href={path("/privacy", lang)}>{c.privacyLink}</a>.
+            </p>
+          </div>
+          <div class="consent-actions">
+            <button type="button" class="consent-btn" data-consent="denied">{c.reject}</button>
+            <button type="button" class="consent-btn consent-btn-accept" data-consent="granted">
+              {c.accept}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <script is:inline define:vars={{ pixelId, googleAdsId }}>
+        (function () {
+          var COOKIE = "kyuro_consent";
+          var MAX_AGE = 60 * 60 * 24 * 180; // 180 days
+          var SCRIPT_ID = "meta-pixel-src";
+          var GTAG_ID = "google-ads-src";
+          // Google Ads cookies: _gcl_au is set on every page load, _gcl_aw/_gcl_dc on an ad click.
+          var GOOGLE_COOKIES = ["_gcl_au", "_gcl_aw", "_gcl_dc"];
+          var banner = document.getElementById("consent");
+
+          // Share the choice with webinar.kyuro.tech, but only on the real domain —
+          // a Domain= attribute for kyuro.tech is silently rejected on localhost,
+          // which would make the banner reappear on every dev page load.
+          var onKyuro = /(^|\.)kyuro\.tech$/.test(location.hostname);
+          var cookieSuffix =
+            (onKyuro ? ";domain=.kyuro.tech" : "") +
+            (location.protocol === "https:" ? ";Secure" : "");
+
+          function readConsent() {
+            var match = document.cookie.match(/(?:^|;\s*)kyuro_consent=(granted|denied)/);
+            return match ? match[1] : null;
+          }
+
+          function writeConsent(value) {
+            document.cookie =
+              COOKIE + "=" + value + ";path=/;max-age=" + MAX_AGE + ";SameSite=Lax" + cookieSuffix;
+          }
+
+          function dropCookie(name) {
+            var expire = "=;path=/;max-age=0";
+            document.cookie = name + expire;
+            if (onKyuro) document.cookie = name + expire + ";domain=.kyuro.tech";
+          }
+
+          // Meta's stub queue, minus the script injection: calls buffer in memory and
+          // replay in order once (if ever) fbevents.js loads. This is what lets us call
+          // revoke + init while still making zero network requests to Meta.
+          function installStub() {
+            if (window.fbq) return;
+            var fbq = function () {
+              fbq.callMethod
+                ? fbq.callMethod.apply(fbq, arguments)
+                : fbq.queue.push(arguments);
+            };
+            fbq.push = fbq;
+            fbq.loaded = true;
+            fbq.version = "2.0";
+            fbq.queue = [];
+            window.fbq = fbq;
+            if (!window._fbq) window._fbq = fbq;
+          }
+
+          function loadPixel() {
+            if (document.getElementById(SCRIPT_ID)) return;
+            var script = document.createElement("script");
+            script.id = SCRIPT_ID;
+            script.async = true;
+            script.src = "https://connect.facebook.net/en_US/fbevents.js";
+            script.onload = function () {
+              window.__pxScript = "loaded";
+            };
+            script.onerror = function () {
+              window.__pxScript = "error";
+            };
+            document.head.appendChild(script);
+          }
+
+          // Field-debug beacon, gated behind ?pxdbg=1 (kept after solving the 2026-07-24
+          // consent-replay bug — it was the instrument that cracked it): reports what the
+          // pixel actually did to OUR nginx log via a 404-ing path — no query string,
+          // no PII, nothing to Meta. Read with: grep px-debug /var/log/nginx/access.log
+          if (/[?&]pxdbg=1/.test(location.search)) {
+            setTimeout(function () {
+              var state = [
+                "consent-" + (readConsent() || "none"),
+                "script-" + (window.__pxScript || (document.getElementById(SCRIPT_ID) ? "pending" : "absent")),
+                "exec-" + (window.fbq && window.fbq.callMethod ? "yes" : "no"),
+                "fbp-" + (/(?:^|;\s*)_fbp=/.test(document.cookie) ? "yes" : "no"),
+              ].join(".");
+              new Image().src = "/px-debug/" + state;
+            }, 3500);
+          }
+
+          // gtag's own queue: like the Meta stub, calls wait in dataLayer and nothing reaches
+          // Google until gtag.js is injected. Consent defaults to denied before any other call.
+          function installGtag() {
+            if (window.gtag) return;
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = function () {
+              window.dataLayer.push(arguments);
+            };
+            window.gtag("consent", "default", {
+              ad_storage: "denied",
+              ad_user_data: "denied",
+              ad_personalization: "denied",
+              analytics_storage: "denied",
+            });
+          }
+
+          function grantGoogle() {
+            window.gtag("consent", "update", { ad_storage: "granted", ad_user_data: "granted" });
+            if (document.getElementById(GTAG_ID)) return;
+            window.gtag("js", new Date());
+            window.gtag("config", googleAdsId);
+            var script = document.createElement("script");
+            script.id = GTAG_ID;
+            script.async = true;
+            script.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(googleAdsId);
+            document.head.appendChild(script);
+          }
+
+          function revokeGoogle() {
+            if (document.getElementById(GTAG_ID)) {
+              window.gtag("consent", "update", { ad_storage: "denied", ad_user_data: "denied" });
+            }
+            GOOGLE_COOKIES.forEach(dropCookie);
+          }
+
+          if (pixelId) installStub();
+          if (googleAdsId) installGtag();
+          // Consent gating happens at the SCRIPT level: fbevents.js is not injected at all
+          // until the visitor accepts, so nothing can fire pre-consent. Do NOT also queue
+          // fbq('consent','revoke') before init — measured on a real device (2026-07-24),
+          // fbevents replays that queue as still-revoked and silently drops the granted
+          // PageView (no event, no _fbp). Script-gating is the stronger guarantee anyway.
+
+          function grantMeta() {
+            window.fbq("init", pixelId);
+            window.fbq("track", "PageView");
+            loadPixel();
+          }
+
+          function revokeMeta() {
+            // Live withdrawal: if fbevents is already running this session, stop it.
+            if (document.getElementById(SCRIPT_ID)) window.fbq("consent", "revoke");
+            // Withdrawal has to actually remove what was set, or "you can withdraw
+            // consent at any time" in the privacy policy is decorative.
+            dropCookie("_fbp");
+            dropCookie("_fbc");
+          }
+
+          function grant() {
+            if (pixelId) grantMeta();
+            if (googleAdsId) grantGoogle();
+          }
+
+          function revoke() {
+            if (pixelId) revokeMeta();
+            if (googleAdsId) revokeGoogle();
+          }
+
+          // The banner is fixed-position, so it sits ON TOP of the page. At phone
+          // widths it stacks to ~275px — a third of the screen — and covered the
+          // /anketa/ "Započnite" button entirely (measured on 375/390/360/412
+          // wide viewports, 2026-08-10). Publish its measured height so the page
+          // can reserve room; `body` pads by it and the survey shell subtracts it
+          // from its centring box. Measured, never hardcoded: the height changes
+          // with width, language and text length.
+          function syncHeight() {
+            if (!banner || banner.hidden) return;
+            var h = Math.ceil(banner.getBoundingClientRect().height);
+            document.documentElement.style.setProperty("--consent-h", h + "px");
+          }
+
+          function showBanner() {
+            if (!banner) return;
+            banner.hidden = false;
+            syncHeight();
+            // Re-measure while it is up: rotating a phone or resizing rewraps the
+            // text and changes the height, and a stale value re-covers the button.
+            if (window.ResizeObserver && !banner.__ro) {
+              banner.__ro = new ResizeObserver(syncHeight);
+              banner.__ro.observe(banner);
+            }
+            window.addEventListener("resize", syncHeight);
+            window.addEventListener("orientationchange", syncHeight);
+          }
+
+          function hideBanner() {
+            if (!banner) return;
+            banner.hidden = true;
+            // Give the space straight back — anyone who has already chosen should
+            // never carry a 275px hole at the bottom of every page.
+            document.documentElement.style.removeProperty("--consent-h");
+            if (banner.__ro) {
+              banner.__ro.disconnect();
+              banner.__ro = null;
+            }
+            window.removeEventListener("resize", syncHeight);
+            window.removeEventListener("orientationchange", syncHeight);
+          }
+
+          function apply(choice, persist) {
+            if (persist) writeConsent(choice);
+            if (choice === "granted") grant();
+            else revoke();
+            hideBanner();
+          }
+
+          if (banner) {
+            banner.addEventListener("click", function (event) {
+              var target = event.target.closest("[data-consent]");
+              if (!target) return;
+              apply(target.getAttribute("data-consent"), true);
+            });
+          }
+
+          var stored = readConsent();
+          if (stored === "granted") apply("granted", false);
+          else if (stored === "denied") apply("denied", false);
+          else showBanner();
+
+          // Footer "Cookie settings" entry point — the withdrawal path GDPR requires.
+          window.kyuroConsent = {
+            open: function () {
+              revoke();
+              dropCookie(COOKIE);
+              showBanner();
+            },
+          };
+        })();
+      </script>
+    </Fragment>
+  )
+}

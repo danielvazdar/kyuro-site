@@ -1,0 +1,105 @@
+---
+import Base from "../../layouts/Base.astro";
+import { SITE } from "../../config";
+import { path } from "../../i18n";
+
+/**
+ * ⚠ DRAFT — Daniel reviews before deploy; not reviewed by a lawyer.
+ * Terms of USE of this website. The terms of the WORK (MSA) are Opći uvjeti pružanja usluga,
+ * docs/SALES/templates/OPCI-UVJETI.md, sent with every order — this page points there and
+ * never repeats their clauses, so the two can't drift apart.
+ */
+const updated = "19. rujna 2026.";
+---
+
+<Base
+  title="Uvjeti korištenja — Kyuro"
+  description="Uvjeti korištenja web-stranice kyuro.tech: tko smo, što stranica jest i nije, obrasci i rezervacije, autorska prava i odgovornost."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">Uvjeti korištenja</span>
+        <h1 class="display">Pravila za ovu stranicu.</h1>
+        <p class="lede">
+          Ovi uvjeti vrijede za korištenje stranice kyuro.tech. Za sam posao koji ugovorimo
+          vrijede Opći uvjeti pružanja usluga, koje dobivate uz svaku narudžbu.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2>Tko smo</h2>
+        <p>
+          Stranicu vodi <strong>{SITE.legal}</strong>, Zadarska 24, 31000 Osijek, Hrvatska.
+          Kontakt: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>,{" "}
+          <a href={SITE.phoneHref}>{SITE.phoneDisplay}</a>.
+        </p>
+
+        <h2>Za koga radimo</h2>
+        <p>
+          Usluge nudimo <strong>tvrtkama, obrtima i drugim poslovnim subjektima</strong>, ne
+          potrošačima. Ako se javljate u ime tvrtke, potvrđujete da je smijete zastupati u tom
+          upitu.
+        </p>
+
+        <h2>Sadržaj stranice nije ponuda</h2>
+        <p>
+          Opisi usluga, primjeri, izračuni uštede i cijene na stranici služe informiranju.
+          Obvezujuća je tek pisana narudžba koju obje strane potvrde, zajedno s Općim uvjetima
+          pružanja usluga. Primjeri uštede su procjene, ne jamstvo rezultata.
+        </p>
+
+        <h2>Obrasci, ankete i rezervacije</h2>
+        <ul>
+          <li>U obrasce upisujte istinite podatke i samo one koje smijete podijeliti.</li>
+          <li>
+            Ne šaljite nam osobne podatke drugih ljudi, lozinke ni posebne kategorije podataka
+            (zdravlje i slično). Za pristupne podatke dogovaramo siguran način prijenosa.
+          </li>
+          <li>
+            Što se događa s podacima koje pošaljete, piše na stranici{" "}
+            <a href={path("/privacy/", "hr")}>Privatnost</a>.
+          </li>
+        </ul>
+
+        <h2>Što nije dopušteno</h2>
+        <p>
+          Stranicu i obrasce ne smijete koristiti za neželjene poruke, automatizirano masovno
+          slanje ili prikupljanje sadržaja, pokušaje neovlaštenog pristupa ni ometanje rada
+          stranice. Sigurnosne probleme prijavite kako je opisano na stranici{" "}
+          <a href={path("/security/#prijava", "hr")}>Sigurnost</a>.
+        </p>
+
+        <h2>Autorska prava</h2>
+        <p>
+          Tekstovi, grafike i dizajn stranice pripadaju Kyuru, osim gdje je navedeno drugačije.
+          Nazivi i logotipovi drugih programa i tvrtki pripadaju njihovim vlasnicima i koriste
+          se samo da se opiše s čime naši sustavi rade; to ne znači da nas ti vlasnici
+          preporučuju ili da s njima surađujemo.
+        </p>
+
+        <h2>Odgovornost</h2>
+        <p>
+          Trudimo se da podaci na stranici budu točni i ažurni, ali ne jamčimo da su potpuni ni
+          da je stranica uvijek dostupna. Ne odgovaramo za sadržaj vanjskih stranica na koje
+          vodimo poveznicama. Ništa u ovim uvjetima ne ograničava odgovornost koju zakon ne
+          dopušta ograničiti.
+        </p>
+
+        <h2>Mjerodavno pravo</h2>
+        <p>
+          Vrijedi pravo Republike Hrvatske. Za sporove je nadležan stvarno nadležni sud u
+          Osijeku.
+        </p>
+
+        <h2>Izmjene</h2>
+        <p>
+          Uvjete možemo ažurirati; vrijedi verzija objavljena na ovoj stranici. Posljednje
+          ažuriranje: {updated}
+        </p>
+      </div>
+    </section>
+  </main>
+</Base>

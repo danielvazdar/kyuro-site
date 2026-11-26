@@ -1,0 +1,26 @@
+---
+// 404 — reachable by any typo, so it follows the site's language like every other page.
+// Served at the root, which is English; /hr/ paths fall back here too. There is no
+// per-language 404 to switch between, so the language switch goes to the Croatian home.
+import Base from "../layouts/Base.astro";
+import { getLang, useCopy, path } from "../i18n";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+---
+
+<Base title={t.notFound.metaTitle} description={t.notFound.body} alternate={false}>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">{t.notFound.eyebrow}</span>
+        <h1 class="display">{t.notFound.heading}</h1>
+        <p class="lede">{t.notFound.body}</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href={path("/", lang)}>{t.notFound.home}</a>
+          <a class="btn btn-ghost" href={path("/work/", lang)}>{t.notFound.work}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>

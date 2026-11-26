@@ -1,0 +1,1588 @@
+/* ==========================================================================
+   Kyuro design tokens — "porcelain & instrument"
+   curo (Latin) = to care for, to attend to: a light, kept-clean ground;
+   one dark console (the instrument being watched); amber attention signal.
+   ========================================================================== */
+
+:root {
+  --bg: #f3f2ec;            /* porcelain, faint sage cast */
+  --bg-raised: #fbfaf6;     /* cards, panels */
+  --bg-inset: #14110b;      /* the console — lacquer dark, kept from v1 */
+  --ink: #1b1d18;           /* green-cast near-black */
+  --muted: #5f6459;
+  --faint: #8b9083;
+  --accent: #a86d0c;        /* ochre — accent at text sizes (contrast-safe) */
+  --accent-bright: #e8a33b; /* instrument amber — buttons, console, marks */
+  --line: rgba(27, 29, 24, 0.18);
+  --line-soft: rgba(27, 29, 24, 0.1);
+
+  /* Semantic pair (Daniel, 2026-08-05: "Green = Good, Red = Bad" — the site was
+     missing the chance to play them against each other). Green marks what the visitor
+     GAINS: delivered items, checks, the go-CTA. Red marks the COST OF TODAY: the pains,
+     the manual mess. Never mix them — a red check or a green pain reads as a bug. */
+  --good: #3f7d4e;         /* text-safe on porcelain */
+  --good-bright: #7fb98a;  /* tints and marks */
+  --bad: #a63d32;          /* text-safe on porcelain */
+  --bad-bright: #d9776b;   /* tints and marks */
+
+  /* console-scoped (dark surface keeps its own ramp) */
+  --c-ink: #efe8d9;
+  --c-muted: #9c9384;
+  --c-faint: #6b6458;
+  --c-live: #7fb98a;
+
+  --font-display: "Archivo", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --measure: 62ch;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --max: 1160px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ⛔ The reset above also strips the ONE declaration that centres a modal dialog.
+ *
+ * A `<dialog>` opened with `showModal()` is `position: fixed; inset: 0` with a `fit-content`
+ * size, and the UA stylesheet centres it purely with `margin: auto`. `* { margin: 0 }` outranks
+ * a UA rule, so the dialog collapses into the **top-left corner** — full width honoured, no
+ * centring, flush against the left edge.
+ *
+ * Caught 2026-08-16 on `/razgovor` in the Instagram in-app browser: the qualified panel, the
+ * screen that carries the only Cal.com link a lead is ever shown, rendered jammed into the
+ * corner and running off the right edge.
+ *
+ * ★ Fixed here rather than on `#fc-modal`, because the reset breaks every dialog anyone adds
+ * later and the symptom looks nothing like a reset problem — you go and read the dialog's own
+ * CSS, which is correct. `#fc-modal` is currently the site's only dialog; this is so the next
+ * one is not a second bug. → feedback_fix_the_class_with_a_scanning_guard
+ */
+dialog {
+  margin: auto;
+}
+
+/* ⛔ `el.hidden = true` must actually hide the element.
+ *
+ * The browser hides it with a UA rule of `[hidden] { display: none }`, which carries the
+ * specificity of a bare attribute selector — so ANY class or id rule that sets `display`
+ * outranks it and the element stays on screen with its `hidden` property reading `true`.
+ * There is nothing to see in the JS, nothing to see in the CSS, and the two are only wrong
+ * together.
+ *
+ * It has bitten this site twice. `.consent[hidden]` below is the first fix, patched at the one
+ * instance; the second was `/razgovor`, where `#fc-form { display: grid }` meant the form was
+ * never hidden after submitting — so the confirmation appeared *below* a form that was still
+ * standing, with its button frozen on "Šaljem…". Daniel, 2026-08-16: *"When I clicked submit,
+ * the screen just scrolled back to the top. The Thank you message is printed at the bottom."*
+ *
+ * `!important` is load-bearing here rather than lazy: the whole point is to outrank an author
+ * rule that has not been written yet. Anything that genuinely needs a hidden element rendered
+ * must not use the `hidden` attribute to say so.
+ */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* The nav is sticky (4rem): without this an in-page jump (/#faq, #contact-form) lands
+     with its heading under the header. */
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  /* The consent banner is `position: fixed`, so it covers whatever is at the
+     bottom of the screen. On a phone it is ~275px — a third of the viewport —
+     and it was landing on top of the /anketa/ "Započnite" button, the one
+     control the ad traffic exists to reach. Reserve its height while it is up.
+     `--consent-h` is set from ConsentPixel.astro against the measured banner
+     and cleared the moment the visitor chooses, so this is 0 for everyone who
+     has already answered. */
+  padding-bottom: var(--consent-h, 0px);
+}
+
+/* --- line breaking -------------------------------------------------------
+   One rule for the whole site instead of a `text-wrap` per component, which is
+   how the orphans got in: every new section had to remember.
+
+   `balance` on headings is what does the work — measured against the real pages
+   in Chromium 145, it takes the site from 153 stranded last words to 10, and the
+   ten left are long single words in narrow columns that no wrap can rescue.
+
+   `pretty` on running text is a forward bet, not a fix: Chromium 145 currently
+   ignores it (probed — identical line boxes with and without), while Firefox and
+   Safari use it to refuse a one-word last line. It costs nothing and improves on
+   its own. Do NOT extend `balance` to <li>: it was tried and measured, and it
+   breaks "30 / minuta" apart and starts lines with an em dash to save 4 orphans. */
+
+/* Short text in a narrow box — headings, table cells, captions, and the small
+   block-level labels the cards and the console use. `td`/`th` matter more than
+   they look: the whole comparison table on /pricing wraps inside them, and
+   because text-wrap inherits, one rule here reaches the <b> and <span> rows
+   inside each cell. ADD NEW MICRO-COPY CLASSES TO THIS LIST — a block-level
+   span the size of a label is exactly what strands a word. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+th,
+td,
+caption,
+dt,
+dd,
+figcaption,
+summary,
+blockquote,
+.display,
+.feed-text,
+.stack-item-desc {
+  text-wrap: balance;
+}
+
+/* Running text: never balanced — balancing a paragraph narrows the whole block
+   to even out the rag, which reads as a mistake in body copy. */
+p,
+li,
+.lede {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--accent-bright);
+  color: var(--ink);
+}
+
+a {
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.wrap {
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* --- type roles ---------------------------------------------------------- */
+
+.display {
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-weight: 640;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lede {
+  color: var(--muted);
+  font-size: 1.06rem;
+  max-width: var(--measure);
+}
+
+.section-intro {
+  margin: -1.2rem 0 2.4rem;
+}
+
+/* --- nav ------------------------------------------------------------------ */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  height: 4rem;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.wordmark .dot {
+  color: var(--accent-bright);
+}
+
+/* Bare shell — pages that are one task, not one page of the site (the survey).
+   The wordmark is the only chrome left and it is deliberately not a link: every exit
+   we render here is an exit an ad-clicker takes before answering anything.
+   `--bare-nav-h` is the contract with those pages' full-height layouts. */
+.is-bare {
+  --bare-nav-h: 3.25rem;
+}
+
+.nav-bare {
+  position: static;
+  background: none;
+  backdrop-filter: none;
+  border-bottom: 0;
+}
+
+.nav-bare .nav-inner {
+  height: var(--bare-nav-h);
+  justify-content: center;
+  gap: 0;
+}
+
+.nav-bare .wordmark {
+  font-size: 0.95rem;
+  color: var(--muted);
+  cursor: default;
+}
+
+.nav-links {
+  display: flex;
+  gap: 1.5rem;
+  margin-left: auto;
+  list-style: none;
+}
+
+.nav-links a {
+  font-size: 0.88rem;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.nav-links a:hover {
+  color: var(--ink);
+}
+
+/* Hamburger — hidden on desktop, the only way into the nav on a phone. */
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* At phone width the header CTA wrapped onto two lines and crowded the hamburger. */
+@media (max-width: 480px) {
+  .nav .btn-primary {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+}
+
+.nav-toggle-bar {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  transition: transform 180ms ease, opacity 140ms ease;
+}
+
+.nav.is-open .nav-toggle-bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.nav.is-open .nav-toggle-bar:nth-child(2) {
+  opacity: 0;
+}
+
+.nav.is-open .nav-toggle-bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* --- buttons -------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.66rem 1.2rem;
+  border-radius: 4px;
+  transition: transform 140ms ease, background 140ms ease, color 140ms ease,
+    border-color 140ms ease;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg-raised);
+}
+
+.btn-primary:hover {
+  background: #2c2f28;
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* --- hero ------------------------------------------------------------------ */
+
+.hero {
+  padding-block: clamp(4rem, 10vh, 7rem) clamp(3rem, 8vh, 5rem);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* English home: the full-bleed reel opens the hero, flush under the header. */
+.hero--video {
+  padding-top: 0;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+.hero h1 {
+  font-size: clamp(2.4rem, 5.4vw, 4rem);
+  margin: 1.1rem 0 1.25rem;
+  text-wrap: balance;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.hero-ctas {
+  display: flex;
+  gap: 0.9rem;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--bg-raised);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  margin-bottom: 1.1rem;
+}
+
+.hero-badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4a7256;
+  box-shadow: 0 0 0 3px rgba(74, 114, 86, 0.18);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-badge-dot {
+    animation: heropulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes heropulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(74, 114, 86, 0.18); }
+    50% { box-shadow: 0 0 0 6px rgba(74, 114, 86, 0.07); }
+  }
+}
+
+.hero-points {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin-top: 1.5rem;
+}
+
+.hero-points li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.hero-points svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--good);
+  flex: 0 0 auto;
+}
+
+/* --- ops console (signature) ------------------------------------------------ */
+
+.console {
+  background: var(--bg-inset);
+  border: 1px solid rgba(27, 29, 24, 0.35);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 22px 50px rgba(27, 29, 24, 0.28);
+}
+
+.console-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid rgba(239, 232, 217, 0.09);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--c-faint);
+  letter-spacing: 0.08em;
+}
+
+.console-bar .live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-live);
+  box-shadow: 0 0 6px var(--c-live);
+}
+
+.console-body {
+  padding: 0.9rem 0.9rem 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.9;
+  min-height: 15.5rem;
+}
+
+.console-body .row {
+  display: flex;
+  gap: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.console-body .t {
+  color: var(--c-faint);
+}
+
+.console-body .sys {
+  color: var(--accent-bright);
+  min-width: 8.5ch;
+}
+
+.console-body .msg {
+  color: var(--c-muted);
+}
+
+.console-body .row.ok .msg {
+  color: var(--c-live);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .console-body .row {
+    opacity: 0;
+    animation: rowin 420ms ease forwards;
+  }
+
+  @keyframes rowin {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* --- sections ---------------------------------------------------------------- */
+
+.section {
+  padding-block: clamp(3.5rem, 9vh, 6rem);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* Alternating ground. Every section sitting on the same colour is why the page reads
+   as one undifferentiated column — the eye gets no signal that a new idea started. */
+.section--raised {
+  background: var(--bg-raised);
+}
+
+/* Cards default to --bg-raised, which would make them vanish into a raised section.
+   Flip them to the page ground so the card is still a card. */
+.section--raised .card,
+.section--raised .tier {
+  background: var(--bg);
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2.4rem;
+  flex-wrap: wrap;
+}
+
+.section-head h2 {
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-weight: 640;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  letter-spacing: -0.01em;
+}
+
+.section-head .k {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--faint);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* --- services (spec sheet) ----------------------------------------------------- */
+
+.svc {
+  list-style: none;
+}
+
+/* A hanging index instead of a hairline between every row. Four identical rows
+   separated by rules is the most template-looking shape there is; a numbered
+   sequence reads as a deliberate list someone wrote. */
+.svc li {
+  display: grid;
+  grid-template-columns: 3.6rem minmax(0, 4fr) minmax(0, 6fr);
+  gap: 0 1.5rem;
+  padding: 1.6rem 0;
+  border-top: 1px solid var(--line-soft);
+  align-items: baseline;
+}
+
+.svc li:last-child {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* Icon tiles, each service in its own muted hue. Ochre stays the single brand accent;
+   these are quieter than it on purpose, so the tiles add life without competing with the
+   buttons and links that actually need to be noticed. */
+.svc-tile {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9px;
+  flex: 0 0 auto;
+}
+
+.svc-tile :global(.svc-icon-svg) {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.svc-tile[data-tile="0"] { background: rgba(168, 109, 12, 0.13); color: #8a5a0a; }
+.svc-tile[data-tile="1"] { background: rgba(74, 114, 86, 0.13); color: #40634b; }
+.svc-tile[data-tile="2"] { background: rgba(70, 96, 122, 0.13); color: #3e566d; }
+.svc-tile[data-tile="3"] { background: rgba(168, 68, 42, 0.13); color: #943d25; }
+
+@media (max-width: 720px) {
+  .svc li {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+}
+
+.svc h3 {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.svc p {
+  color: var(--muted);
+  font-size: 0.92rem;
+  max-width: 52ch;
+}
+
+.svc .price {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* --- work cards ------------------------------------------------------------------ */
+
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.1rem;
+}
+
+.card {
+  display: block;
+  text-decoration: none;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 1.4rem 1.4rem 1.5rem;
+  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.card:hover {
+  border-color: var(--accent-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(27, 29, 24, 0.08);
+}
+
+.card .k {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--faint);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.card h3 {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-weight: 600;
+  font-size: 1.08rem;
+  margin: 0.55rem 0 0.5rem;
+  line-height: 1.25;
+}
+
+.card p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.card .more {
+  display: inline-block;
+  margin-top: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--accent);
+}
+
+/* The lead case study is deliberately wider than the rest. An even grid of identical
+   boxes is the thing that reads as generated; one card carrying more weight is an
+   editorial decision, and it says which piece of work matters most. */
+@media (min-width: 900px) {
+  .work-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card-lead {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 0 2rem;
+    align-items: start;
+  }
+  .card-lead .k,
+  .card-lead h3 {
+    grid-column: 1;
+  }
+  .card-lead p {
+    grid-column: 1;
+  }
+  .card-lead .card-figure {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    justify-self: end;
+    text-align: right;
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--line-soft);
+  }
+  .card-lead h3 {
+    font-size: 1.32rem;
+  }
+  .card-lead .more {
+    grid-column: 1;
+  }
+}
+
+/* A real figure lifted from the case study. Specific numbers are the one ornament a
+   template cannot fake — and they carry proof, which decoration never does. */
+.card-figure {
+  display: block;
+  margin-top: 1rem;
+}
+
+.card-figure b {
+  display: block;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-figure i {
+  display: block;
+  margin-top: 0.35rem;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* --- pricing --------------------------------------------------------------------- */
+
+.tier {
+  background: var(--bg-raised);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 1.4rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.tier h3 {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.tier .amount {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-size: 1.05rem;
+  margin: 0.7rem 0 0.6rem;
+}
+
+.tier .amount small {
+  color: var(--faint);
+  font-size: 0.72rem;
+}
+
+.tier p {
+  color: var(--muted);
+  font-size: 0.88rem;
+  flex: 1;
+}
+
+/* --- shared page furniture for /za/, /platforme/ and /usluge/ -----------------
+   These three templates render the same parts (back link, hero CTAs, pain cards,
+   deliverable list). They lived in IndustryPage.astro's SCOPED style block, so the
+   other two rendered them unstyled — which is why the deliverable checkmarks came
+   out full-width: an <svg> with no CSS size falls back to its own default box. */
+
+.ind-back {
+    display: inline-block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-decoration: none;
+    margin-bottom: 1.4rem;
+  }
+
+  .ind-back:hover {
+    color: var(--ink);
+  }
+
+  .ind-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 1.6rem;
+  }
+
+  /* --- pains ----------------------------------------------------------------- */
+
+  .ind-pains {
+    display: grid;
+    gap: 1rem;
+  }
+
+  @media (min-width: 900px) {
+    .ind-pains {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  /* Red-tinted: a pain card is the cost of doing nothing, and it should not sit on
+     the page in the same calm porcelain as everything else. */
+  .ind-pain {
+    background: color-mix(in srgb, var(--bad-bright) 7%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--bad-bright) 35%, transparent);
+    border-left: 3px solid var(--bad-bright);
+    border-radius: 12px;
+    padding: 1.4rem 1.3rem;
+  }
+
+  .ind-pain-lead {
+    color: var(--bad);
+    font-family: var(--font-display);
+    font-stretch: 108%;
+    font-weight: 620;
+    font-size: 1.05rem;
+    line-height: 1.4;
+    margin-bottom: 1rem;
+    text-wrap: balance;
+  }
+
+  .ind-pain ul {
+    list-style: none;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .ind-pain li {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .ind-x {
+    display: grid;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: 0 0 auto;
+    margin-top: 0.12rem;
+    border-radius: 50%;
+    color: #b0503c;
+    background: color-mix(in srgb, #b0503c 12%, transparent);
+  }
+
+  .ind-x svg {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
+
+  /* --- deliverables ---------------------------------------------------------- */
+
+  .ind-deliverables {
+    list-style: none;
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  @media (min-width: 760px) {
+    .ind-deliverables {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .ind-deliverables li {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    padding: 1rem 1.1rem;
+    border-radius: 12px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-soft);
+  }
+
+  /* Green, not amber: this check marks a thing the visitor GAINS. Amber stays the
+     brand's attention colour; good news gets the good colour. */
+  .ind-check {
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: 0 0 auto;
+    margin-top: 0.1rem;
+    border-radius: 50%;
+    color: var(--good);
+    background: color-mix(in srgb, var(--good-bright) 20%, transparent);
+  }
+
+  .ind-check svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .ind-deliverables h3 {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 640;
+    font-size: 1rem;
+  }
+
+  .ind-deliverables p {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 0.2rem;
+    line-height: 1.45;
+  }
+
+/* --- homepage industries grid (→ /za/) ---------------------------------------- */
+
+/* Flex rather than grid so a short final row CENTRES instead of leaving a hole.
+   There are 14 industries and three columns, so the last row is always partial —
+   and the count is content, not layout, so it will keep changing. */
+.ind-grid {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.ind-grid > li {
+  flex: 0 1 100%;
+}
+
+@media (min-width: 700px) {
+  .ind-grid > li {
+    /* Exactly three per row: full width less the two gaps between them. */
+    flex: 0 1 calc((100% - 2rem) / 3);
+  }
+}
+
+.ind-card {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 1.4rem 1.3rem 1.2rem;
+  border-radius: 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    transform 180ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.ind-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent-bright) 45%, var(--line));
+  box-shadow: 0 12px 28px rgba(27, 29, 24, 0.1);
+}
+
+.ind-card h3 {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-weight: 660;
+  font-size: 1.1rem;
+  margin-bottom: 0.35rem;
+}
+
+.ind-card p {
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  padding-right: 1.6rem;
+}
+
+.ind-arrow {
+  position: absolute;
+  right: 1.2rem;
+  bottom: 1.1rem;
+  color: var(--accent);
+  transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ind-card:hover .ind-arrow {
+  transform: translateX(3px);
+}
+
+.ind-all {
+  margin-top: 1.2rem;
+}
+
+.ind-all a {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.ind-all a:hover {
+  text-decoration: underline;
+}
+
+/* --- process ----------------------------------------------------------------------- */
+
+/* Explicit column counts rather than auto-fit: with four steps, auto-fit lands on
+   three-plus-one at common widths and leaves the last step orphaned on its own row.
+   Two or four keeps the sequence balanced at every size. */
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.8rem 1.4rem;
+  counter-reset: step;
+}
+
+@media (min-width: 900px) {
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.steps li {
+  counter-increment: step;
+  border-top: 2px solid var(--line);
+  padding-top: 1rem;
+  position: relative;
+}
+
+/* Was `content: "step " counter(step)` — an English word baked into the stylesheet,
+   which rendered "STEP 1" on the Croatian page. A numeral needs no translation, and
+   set large and pale it does more work as a visual anchor than a tiny label did. */
+.steps li::before {
+  content: counter(step, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 2.4rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--accent);
+  opacity: 0.28;
+  display: block;
+  margin-bottom: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps h3 {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-weight: 600;
+  font-size: 1rem;
+  margin: 0.5rem 0 0.4rem;
+}
+
+.steps p {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* --- FAQ (details/summary) — /hr/pricing/ and the English home ------------------------ */
+.pr-faq-wrap {
+  max-width: 46rem;
+}
+
+.pr-faq {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.pr-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+  padding: 1.05rem 0.2rem;
+  font-weight: 600;
+  font-size: 0.98rem;
+}
+
+.pr-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.pr-faq summary svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: 0 0 auto;
+  color: var(--faint);
+  transition: transform 200ms ease;
+}
+
+.pr-faq[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.pr-faq > p {
+  padding: 0 0.2rem 1.15rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+  max-width: 60ch;
+}
+
+/* --- CTA band ------------------------------------------------------------------------ */
+
+.cta-band {
+  padding-block: clamp(4rem, 10vh, 6.5rem);
+  text-align: center;
+}
+
+.cta-band h2 {
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-weight: 640;
+  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+  margin-bottom: 1rem;
+}
+
+.cta-band p {
+  color: var(--muted);
+  max-width: 46ch;
+  margin: 0 auto 2rem;
+}
+
+/* --- footer ---------------------------------------------------------------------------- */
+
+/* The footer's own layout lives in SiteFooter.astro. What stays global is only what
+   is shared: the consent button's reset, and the legal line's monospace. */
+
+/* Reopens the consent banner. A button, not an <a>, because it performs an action
+   rather than navigating — and it inherits footer link styling either way. */
+.link-btn {
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: var(--ink);
+}
+
+.footer .legal {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+/* --- consent banner ---------------------------------------------------------------------- */
+/* The console surface: this is the one thing on the page asking to be attended to. */
+
+.consent {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--bg-inset);
+  color: var(--c-ink);
+  border-top: 1px solid rgba(232, 163, 59, 0.28);
+}
+
+/* Superseded by the global `[hidden]` rule at the top of this file, and kept only because it
+   documents where the problem was first found. Safe to delete. */
+.consent[hidden] {
+  display: none;
+}
+
+.consent-inner {
+  max-width: var(--max);
+  margin-inline: auto;
+  padding: 1.1rem var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.consent-title {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+  margin-bottom: 0.3rem;
+}
+
+.consent-text {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--c-muted);
+  max-width: 68ch;
+}
+
+.consent-text a {
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.consent-text a:hover {
+  color: var(--accent-bright);
+}
+
+.consent-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+/* Both buttons share size, padding, border and surface — Accept differs only in hue.
+   Consent isn't freely given if refusing is the visually harder click, and a filled
+   Accept against an outlined Reject is exactly the nudge the EDPB objects to. */
+.consent-btn {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.6rem 1.4rem;
+  border-radius: 4px;
+  border: 1px solid var(--c-faint);
+  background: transparent;
+  color: var(--c-ink);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.consent-btn:hover {
+  border-color: var(--accent-bright);
+  color: var(--accent-bright);
+}
+
+.consent-btn-accept {
+  border-color: var(--accent-bright);
+  color: var(--accent-bright);
+}
+
+.consent-btn-accept:hover {
+  background: rgba(232, 163, 59, 0.12);
+}
+
+/* --- responsive -------------------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  /* Stacked on a phone this banner reached 275–296px — a third of the screen —
+     which is what put it on top of the /anketa/ CTA. Cap the WHOLE banner and
+     let the notice text scroll inside it. The full text stays readable and both
+     buttons stay pinned in view, so refusing never becomes the harder action
+     (the EDPB point the equal-weight buttons were built for).
+
+     ⚠️ **32svh was still far too much, measured 2026-08-13.** At 222–266px the banner plus
+     the pinned survey button made 36–42% of the phone dead space on arrival — the visitor
+     could see and tap 2–3 of twelve answers. The cap is now 20svh (≈140–160px on the phones
+     in the traffic). Nothing is removed: the notice, the privacy link and both equally
+     weighted buttons all stay, the text just scrolls a little sooner. `--consent-h` is
+     measured by the consent script rather than assumed, so every page that reserves room
+     for this banner picks the smaller number up on its own. */
+  .consent {
+    max-height: 20svh;
+  }
+
+  .consent-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding-block: 0.6rem;
+    max-height: inherit;
+    overflow: hidden;
+  }
+
+  .consent-title {
+    margin-bottom: 0.15rem;
+  }
+
+  /* The buttons keep their full height while the copy gives way: they are the only two
+     things here that have to be tappable, and a 33px target is how the last mobile defect
+     started. */
+  .consent-actions .consent-btn {
+    flex: 1;
+    padding-block: 0.6rem;
+  }
+
+  .consent-copy {
+    /* min-height:0 is what actually lets a flex child shrink below its content
+       and hand the overflow to the scroller below. */
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .consent-text {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .svc li {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+
+  /* The links become a dropdown panel under the sticky bar, opened by the hamburger.
+     Before this they were simply display:none — a phone could not reach /pricing. */
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .nav-links {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 0.4rem var(--gutter) 0.9rem;
+    background: color-mix(in srgb, var(--bg) 97%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line-soft);
+    box-shadow: 0 18px 34px rgba(27, 29, 24, 0.12);
+  }
+
+  .nav.is-open .nav-links {
+    display: flex;
+  }
+
+  .nav-links a {
+    display: block;
+    padding: 0.85rem 0.2rem;
+    font-size: 1rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .nav-links li:last-child a {
+    border-bottom: none;
+  }
+}
+
+/* --- inner pages (work, about, contact, 404) ------------------------------------------ */
+
+.page-head {
+  padding-block: clamp(3.5rem, 9vh, 5.5rem) 0;
+}
+
+.page-head h1 {
+  font-size: clamp(2.1rem, 4.6vw, 3.2rem);
+  margin: 1.1rem 0 1.2rem;
+  text-wrap: balance;
+  max-width: 24ch;
+}
+
+.page-head h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.2rem;
+  margin-top: 2.2rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.stats dd {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+
+.stats dt {
+  font-size: 0.76rem;
+  color: var(--faint);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* --- prose (markdown bodies) ------------------------------------------------------------ */
+
+/* `.prose` is always set ON a `.wrap` element, so it must not fight the wrap's own
+   centering. It used to override max-width with the reading measure AND set
+   margin-inline: 0, which killed `margin-inline: auto` — the article body then hugged
+   the left edge of the VIEWPORT while the page header stayed in the centered
+   container. Keep the wrap's box; constrain the reading measure on the children, so
+   every paragraph starts exactly under the h1 above it. */
+.prose {
+  padding-block: clamp(2.5rem, 6vh, 4rem);
+}
+
+.prose > * {
+  max-width: var(--measure);
+}
+
+.prose h2 {
+  font-family: var(--font-display);
+  font-stretch: 114%;
+  font-weight: 640;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+  margin: 2.4rem 0 0.9rem;
+}
+
+.prose h2:first-child {
+  margin-top: 0;
+}
+
+.prose p {
+  margin-bottom: 1.1rem;
+  color: #3a3d36;
+}
+
+.prose a {
+  color: var(--accent);
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.prose blockquote {
+  margin: 2rem 0;
+  padding: 1.2rem 1.5rem;
+  border-left: 3px solid var(--accent-bright);
+  background: var(--bg-raised);
+  border-radius: 0 8px 8px 0;
+  font-family: var(--font-display);
+  font-stretch: 110%;
+  font-size: 1.12rem;
+  line-height: 1.45;
+}
+
+.prose blockquote p {
+  margin: 0 0 0.4rem;
+  color: var(--ink);
+}
+
+.prose pre {
+  background: var(--bg-inset);
+  color: var(--c-muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.8;
+  padding: 1.1rem 1.3rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 1.6rem 0;
+}
+
+.prose pre code {
+  background: none;
+  color: inherit;
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  padding: 0.08em 0.35em;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0 0 1.1rem 1.3rem;
+  color: #3a3d36;
+}
+
+.stack-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 2.4rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.chip {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  background: var(--bg-raised);
+}
+
+/* --- article next / contact ---------------------------------------------------------------- */
+
+.article-next {
+  border-top: 1px solid var(--line-soft);
+  padding-block: 2.2rem;
+}
+
+.article-next .k {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--faint);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+
+.article-next a {
+  font-family: var(--font-display);
+  font-stretch: 114%;
+  font-weight: 600;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.article-next a:hover {
+  color: var(--accent);
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.1rem;
+}
+
+.contact-grid .btn {
+  align-self: start;
+  margin-top: 1rem;
+}

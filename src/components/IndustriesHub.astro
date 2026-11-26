@@ -1,0 +1,305 @@
+---
+/**
+ * /za/ — ONE page, every industry in full.
+ *
+ * Collapsed on 2026-08-05 alongside /platforme/ and /usluge/. This page nearly stayed split
+ * on a claim nobody made: that industry pages are the ad landing pages and therefore need
+ * URLs of their own. Daniel never said that — it was asserted and then repeated until it
+ * read like a decision. The ads point at the homepage and /anketa.
+ *
+ * If a campaign ever does need a dedicated industry landing page, it should be built for
+ * that campaign, with its own copy and its own form — not eleven speculative pages kept warm
+ * in two languages for months against the chance one gets used.
+ */
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import IndustryIcon from "./IndustryIcon.astro";
+import { callUrl } from "../config";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+
+const entries = (await getCollection("industries", (e) => isEntryFor(e.id, lang))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+---
+
+<Base title={t.industryPage.hubMetaTitle} description={t.industryPage.hubMetaDescription}>
+  <main>
+    <header class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">{t.industryPage.kicker}</span>
+        <h1 class="display">{t.industryPage.hubHeading}</h1>
+        <p class="lede">{t.industryPage.hubIntro}</p>
+
+        <ul class="ind-toc">
+          {
+            entries.map((entry) => (
+              <li>
+                <a href={`#${entrySlug(entry.id)}`}>{entry.data.name}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </header>
+
+    {
+      entries.map((entry, i) => (
+        <section
+          class:list={["section", "indb", { "section--raised": i % 2 === 1 }]}
+          id={entrySlug(entry.id)}
+        >
+          <div class="wrap">
+            {/* Icon tile beside the heading, sides alternating — the rhythm that stops
+                fourteen same-shaped sections reading as one wall of text. Drawn, never
+                stock photos: those are the visual form of an invented statistic. */}
+            <div class:list={["indb-hero", { "indb-hero--flip": i % 2 === 1 }]}>
+              <div>
+                <span class="eyebrow">{entry.data.name}</span>
+                <h2 class="display indb-title">{entry.data.hero.headline}</h2>
+                <p class="lede">{entry.data.hero.sub}</p>
+              </div>
+              <div class="indb-tile" aria-hidden="true">
+                <IndustryIcon slug={entrySlug(entry.id)} />
+              </div>
+            </div>
+
+            <h3 class="indb-sub">{t.industryPage.painsHead}</h3>
+            <div class="indb-pains">
+              {entry.data.pains.map((pain) => (
+                <div class="ind-pain">
+                  <p class="ind-pain-lead">{pain.lead}</p>
+                  <ul>
+                    {pain.items.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <h3 class="indb-sub">{t.industryPage.deliverablesHead}</h3>
+            <ul class="ind-deliverables">
+              {entry.data.deliverables.map((item) => (
+                <li>
+                  <span class="ind-check" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="m4 12 5.5 5.5L20 7" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h4>{item.title}</h4>
+                    <p>{item.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {/* The closing question IS the section's CTA (Daniel, 2026-08-05: "not left
+                down there like it's not important"). Centered, green, with the button —
+                green rather than the amber every other accent uses, so fourteen of these
+                in a row read as "go" moments rather than more decoration. */}
+            <div class="indb-cta">
+              <h3 class="display">{entry.data.closing.title}</h3>
+              <p>{entry.data.closing.body}</p>
+              <a
+                class="btn btn-primary indb-cta-btn"
+                href={callUrl(lang)}
+                rel="noopener noreferrer"
+                data-umami-event="cta-call-industry"
+                data-umami-event-industry={entrySlug(entry.id)}>{t.industryPage.ctaPrimary}</a
+              >
+            </div>
+          </div>
+        </section>
+      ))
+    }
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{t.industryPage.processHead}</h2>
+          <span class="k">{t.home.process.kicker}</span>
+        </div>
+        <ol class="steps">
+          {
+            t.home.process.steps.map((step) => (
+              <li>
+                <h3>{step.name}</h3>
+                <p>{step.desc}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="display">{t.home.ctaBand.title}</h2>
+        <p>{t.home.ctaBand.body}</p>
+        <a
+          class="btn btn-primary"
+          href={callUrl(lang)}
+          rel="noopener noreferrer"
+          data-umami-event="cta-call">{t.home.ctaBand.cta}</a
+        >
+        <a class="btn btn-ghost" href={path("/work/", lang)}>{t.industryPage.ctaSecondary}</a>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .ind-toc {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.6rem;
+  }
+
+  .ind-toc a {
+    display: inline-block;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    background: var(--bg-raised);
+    font-size: 0.88rem;
+    text-decoration: none;
+  }
+
+  .ind-toc a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* An anchored jump must not land the heading under the sticky header. */
+  .indb {
+    scroll-margin-top: 5rem;
+  }
+
+  .indb-hero {
+    display: grid;
+    gap: clamp(1.4rem, 4vw, 3rem);
+    grid-template-columns: minmax(0, 1fr) clamp(7.5rem, 16vw, 11rem);
+    align-items: center;
+  }
+
+  .indb-hero--flip {
+    grid-template-columns: clamp(7.5rem, 16vw, 11rem) minmax(0, 1fr);
+  }
+
+  .indb-hero--flip > div:first-child {
+    order: 2;
+  }
+
+  @media (max-width: 640px) {
+    /* On a phone the tile above the heading pushes the content down for decoration's
+       sake; the text leads and the tile follows, small. */
+    .indb-hero,
+    .indb-hero--flip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .indb-hero--flip > div:first-child {
+      order: 0;
+    }
+
+    .indb-tile {
+      max-width: 6.5rem;
+    }
+  }
+
+  .indb-tile {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    padding: 18%;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--accent-bright) 12%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent);
+  }
+
+  /* A slow breath, motion-gated. Enough that the page feels alive while scrolling past
+     fourteen sections; little enough that nobody could call it an animation site. */
+  @media (prefers-reduced-motion: no-preference) {
+    .indb-tile {
+      animation: indb-breathe 7s ease-in-out infinite;
+    }
+
+    .indb:nth-child(odd) .indb-tile {
+      animation-delay: -3.5s;
+    }
+  }
+
+  @keyframes indb-breathe {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-7px);
+    }
+  }
+
+  .indb-title {
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    margin: 0.5rem 0 0.7rem;
+  }
+
+  .indb-sub {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 2rem 0 1rem;
+  }
+
+  .indb-pains {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+
+  /* Green, not the site's amber: every other accent on this page is amber, so the one
+     element that asks for an action gets the only green — it reads as "go". Text green is
+     darkened for contrast on porcelain; the tint stays light so the card doesn't shout. */
+  .indb-cta {
+    margin: 2.2rem auto 0;
+    max-width: 40rem;
+    text-align: center;
+    padding: clamp(1.4rem, 3vw, 2rem);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--good-bright) 14%, var(--bg-raised));
+    border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
+  }
+
+  .indb-cta h3 {
+    font-size: clamp(1.2rem, 2.4vw, 1.55rem);
+    color: var(--good);
+    margin-bottom: 0.6rem;
+  }
+
+  .indb-cta p {
+    color: var(--muted);
+    margin-bottom: 1.1rem;
+  }
+
+  .indb-cta-btn {
+    display: inline-block;
+  }
+</style>

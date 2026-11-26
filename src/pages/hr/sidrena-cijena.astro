@@ -1,0 +1,616 @@
+---
+/**
+ * /sidrena-cijena — the cjenik / sidrena cijena landing page. Copy and the reasons for every
+ * section: src/landing/sidrena-cijena.ts and docs/SALES/CJENIK-SIDRENA-CIJENA.md.
+ *
+ * `bare` shell like /po-mjeri: a cold ad-clicker gets the answer to their question, not a nav.
+ * Mobile first — the paid traffic is Android phones inside Meta's in-app browser.
+ *
+ * The self-check is two rows of buttons. Without JavaScript all four results stay visible as a
+ * list (the note says so); with it, one result shows. The form posts to the funnel's existing
+ * /api/contact with the answers written into the message, so nothing new is needed on the
+ * backend. `?izvor=forma` (the Meta form's thank-you link) hides the form: one person, one lead.
+ *
+ * ⛔ No `target="_blank"` on tracked links. ⛔ No Cal.com URL: the call CTA is the /razgovor gate.
+ */
+import Base from "../../layouts/Base.astro";
+import { FUNNEL_API, SITE } from "../../config";
+import { faqNode } from "../../schema";
+import { SIDRENA as c } from "../../landing/sidrena-cijena";
+
+const schema = [faqNode(c.faq)];
+---
+
+<Base
+  title={c.metaTitle}
+  description={c.metaDescription}
+  alternate={false}
+  bare
+  schema={schema}
+>
+  <main class="sc">
+    <section class="sc-hero wrap">
+      <span class="eyebrow">{c.eyebrow}</span>
+      <h1 class="display sc-h1">{c.heading}</h1>
+      <p class="sc-lead">{c.lead}</p>
+    </section>
+
+    <section class="wrap sc-block" id="provjera">
+      <h2 class="sc-h2">{c.checkTitle}</h2>
+      <div class="sc-q" data-q="site">
+        <p class="sc-qtext">{c.q1}</p>
+        <div class="sc-choices" role="group" aria-label={c.q1}>
+          {
+            c.q1Choices.map((o) => (
+              <button type="button" class="sc-choice" data-q="site" data-value={o.value}>
+                {o.label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <div class="sc-q" data-q="sells" data-needs="has_site">
+        <p class="sc-qtext">{c.q2}</p>
+        <div class="sc-choices" role="group" aria-label={c.q2}>
+          {
+            c.q2Choices.map((o) => (
+              <button type="button" class="sc-choice" data-q="sells" data-value={o.value}>
+                {o.label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <p class="sc-note sc-nojs">{c.resultsNote}</p>
+      <div class="sc-results">
+        {
+          c.results.map((r) => (
+            <div class="sc-result" data-branch={r.branch} role="status">
+              <span class="sc-name">{r.title}</span>
+              <span class="sc-desc">{r.body}</span>
+              {r.cta && (
+                <a class="sc-link" href={r.cta.href}>
+                  {r.cta.label}
+                </a>
+              )}
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="wrap sc-block" id="sto-treba">
+      <h2 class="sc-h2">{c.ruleTitle}</h2>
+      <p class="sc-desc">{c.ruleIntro}</p>
+      <ul class="sc-list">
+        {c.rules.map((line) => <li>{line}</li>)}
+      </ul>
+      <p class="sc-caveat">{c.ruleCaveat}</p>
+    </section>
+
+    <section class="wrap sc-block" id="ponuda">
+      <h2 class="sc-h2">{c.offerTitle}</h2>
+      <div class="sc-offers">
+        <div class="sc-offer">
+          <div class="sc-offer-head">
+            <span class="sc-name">{c.offerA.name}</span>
+            <span class="sc-price">{c.offerA.price}</span>
+          </div>
+          <ul class="sc-list">
+            {c.offerA.items.map((line) => <li>{line}</li>)}
+          </ul>
+          <p class="sc-note">{c.offerA.excluded}</p>
+        </div>
+        <div class="sc-offer">
+          <div class="sc-offer-head">
+            <span class="sc-name">{c.offerB.name}</span>
+            <span class="sc-price">{c.offerB.price}</span>
+          </div>
+          <ul class="sc-list">
+            {c.offerB.items.map((line) => <li>{line}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap sc-block" id="forma">
+      <h2 class="sc-h2">{c.formTitle}</h2>
+      <p class="sc-desc sc-form-intro">{c.formBody}</p>
+      <p class="sc-from-form" id="sc-from-form" hidden>{c.fromFormNote}</p>
+
+      <form id="sc-form" novalidate>
+        <input
+          type="text"
+          name="website_url"
+          tabindex="-1"
+          autocomplete="off"
+          class="hp-field"
+          aria-hidden="true"
+        />
+        <div class="sc-grid">
+          <label>
+            <span>{c.lName}</span>
+            <input type="text" name="name" required maxlength="120" autocomplete="name" />
+          </label>
+          <label>
+            <span>{c.lEmail}</span>
+            <input type="email" name="email" required maxlength="255" autocomplete="email" />
+          </label>
+          <label>
+            <span>{c.lPhone}</span>
+            <input type="tel" name="phone" maxlength="40" autocomplete="tel" />
+          </label>
+          <label>
+            <span>{c.lSite}</span>
+            <input
+              type="text"
+              name="site"
+              required
+              maxlength="200"
+              autocomplete="url"
+              placeholder={c.sitePlaceholder}
+            />
+          </label>
+        </div>
+        <label class="sc-select">
+          <span>{c.lSells}</span>
+          <select name="sells" required>
+            <option value="" disabled selected>{c.pick}</option>
+            {c.q2Choices.map((o) => <option value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+        <label class="sc-message">
+          <span>{c.lManual}</span>
+          <textarea name="manual" rows="3" maxlength="2000" placeholder={c.manualPlaceholder}
+          ></textarea>
+        </label>
+        <label class="sc-consent">
+          <input type="checkbox" name="marketing_consent" />
+          <span>{c.consent}</span>
+        </label>
+        <p class="sc-error" id="sc-error" hidden></p>
+        <button class="sc-cta" type="submit" id="sc-submit">{c.submit}</button>
+      </form>
+      <p class="sc-done" id="sc-done" hidden>{c.done}</p>
+
+      <p class="sc-alt">
+        <a
+          class="sc-cta sc-cta-alt"
+          href={SITE.whatsapp}
+          rel="noopener noreferrer"
+          data-umami-event="sidrena-whatsapp">{c.ctaWhatsapp}</a
+        >
+      </p>
+    </section>
+
+    <section class="wrap sc-block" id="faq">
+      <h2 class="sc-h2">{c.faqTitle}</h2>
+      {
+        c.faq.map((item) => (
+          <details class="sc-faq">
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))
+      }
+      <p class="sc-note">{c.sources}</p>
+      <p class="sc-note">{SITE.legal}</p>
+    </section>
+  </main>
+</Base>
+
+<script
+  define:vars={{
+    API: FUNNEL_API,
+    CAMPAIGN: c.utmCampaign,
+    TXT: { submitting: c.submitting, submit: c.submit, generic: c.generic },
+    SELLS: Object.fromEntries(c.q2Choices.map((o) => [o.value, o.label])),
+  }}
+>
+  // ── the self-check ────────────────────────────────────────────────────────────
+  var picked = { site: null, sells: null };
+  var results = document.querySelectorAll(".sc-result");
+  var sellsQ = document.querySelector('.sc-q[data-q="sells"]');
+  document.documentElement.classList.add("sc-js");
+
+  function branchOf(site, sells) {
+    if (site === "has_site") {
+      if (sells === "consumers" || sells === "both") return "obveznik";
+      if (sells === "businesses") return "b2b";
+      return null;
+    }
+    if (site === "planning_site") return "web";
+    if (site === "no_site") return "nije";
+    return null;
+  }
+
+  function render() {
+    var branch = branchOf(picked.site, picked.sells);
+    sellsQ.hidden = picked.site !== "has_site";
+    results.forEach(function (el) {
+      el.hidden = el.getAttribute("data-branch") !== branch;
+    });
+    if (branch && window.umami) {
+      try {
+        window.umami.track("sidrena-provjera", { grana: branch });
+      } catch (e) {
+        /* analytics must never break the page */
+      }
+    }
+  }
+
+  document.querySelectorAll(".sc-choice").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var q = btn.getAttribute("data-q");
+      picked[q] = btn.getAttribute("data-value");
+      if (q === "site") picked.sells = null;
+      document.querySelectorAll('.sc-choice[data-q="' + q + '"]').forEach(function (b) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      if (q === "site") {
+        document.querySelectorAll('.sc-choice[data-q="sells"]').forEach(function (b) {
+          b.setAttribute("aria-pressed", "false");
+        });
+      }
+      render();
+    });
+  });
+  render();
+
+  // ── the form ──────────────────────────────────────────────────────────────────
+  var form = document.getElementById("sc-form");
+  var submit = document.getElementById("sc-submit");
+  var errorBox = document.getElementById("sc-error");
+  var doneBox = document.getElementById("sc-done");
+  var intro = document.querySelector(".sc-form-intro");
+
+  // A Meta form lead arriving via the thank-you link has already left their details. The
+  // form is hidden so the same person cannot become a second lead under a second address.
+  var params = new URLSearchParams(window.location.search);
+  if (params.get("izvor") === "forma") {
+    form.hidden = true;
+    intro.hidden = true;
+    document.getElementById("sc-from-form").hidden = false;
+  }
+
+  var tsToken = null;
+  fetch(API + "/api/form-token")
+    .then(function (r) {
+      return r.ok ? r.json() : null;
+    })
+    .then(function (d) {
+      if (d && d.ts_token) tsToken = d.ts_token;
+    })
+    .catch(function () {
+      /* surfaced on submit instead */
+    });
+
+  function utmParams() {
+    var q = new URLSearchParams(window.location.search);
+    var out = {};
+    ["source", "medium", "campaign", "content"].forEach(function (k) {
+      var v = q.get("utm_" + k);
+      if (v) out["utm_" + k] = v.slice(0, 160);
+    });
+    if (out.utm_source || out.utm_campaign) return out;
+    try {
+      var kept = JSON.parse(sessionStorage.getItem("kyuro_utm") || "{}");
+      ["source", "medium", "campaign", "content"].forEach(function (k) {
+        if (kept[k]) out["utm_" + k] = String(kept[k]).slice(0, 160);
+      });
+    } catch (e) {
+      /* nothing remembered, or storage blocked — submit tagged with the page instead */
+    }
+    // Untagged still says which page it came from: the campaign is the page.
+    if (!out.utm_campaign) out.utm_campaign = CAMPAIGN;
+    return out;
+  }
+
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    errorBox.hidden = true;
+    if (!form.reportValidity()) return;
+
+    submit.disabled = true;
+    submit.textContent = TXT.submitting;
+
+    // The answers, written out as the message /api/contact already accepts.
+    var message = [
+      "Cjenik / sidrena cijena",
+      "Web stranica: " + form.site.value.trim(),
+      "Naplaćuje: " + (SELLS[form.sells.value] || form.sells.value),
+      "Ručno još: " + (form.manual.value.trim() || "-"),
+    ].join("\n");
+
+    var body = Object.assign(
+      {
+        name: form.name.value.trim(),
+        email: form.email.value.trim(),
+        phone: form.phone.value.trim() || null,
+        company: null,
+        message: message,
+        marketing_consent: form.marketing_consent.checked,
+        ts_token: tsToken || "",
+        honeypot: form.website_url.value,
+      },
+      utmParams(),
+    );
+
+    fetch(API + "/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then(function (r) {
+        return r.json().then(function (d) {
+          return { ok: r.ok && d.ok, detail: d.detail };
+        });
+      })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.detail || TXT.generic);
+        form.hidden = true;
+        doneBox.hidden = false;
+        if (window.umami) {
+          try {
+            window.umami.track("sidrena-upit");
+          } catch (e) {
+            /* analytics must never break the page */
+          }
+        }
+      })
+      .catch(function (err) {
+        showError(err.message || TXT.generic);
+        submit.disabled = false;
+        submit.textContent = TXT.submit;
+      });
+  });
+</script>
+
+<style>
+  .sc {
+    padding-bottom: 3rem;
+  }
+  @media (min-width: 900px) {
+    .sc .wrap {
+      max-width: 40rem;
+    }
+  }
+  .sc-hero {
+    padding-block: 1.25rem 1.5rem;
+  }
+  .sc-h1 {
+    font-size: clamp(1.7rem, 6vw, 2.8rem);
+    margin: 0.35rem 0 0.75rem;
+  }
+  .sc-lead {
+    font-size: 1.05rem;
+    line-height: 1.55;
+    max-width: 48ch;
+    color: var(--muted);
+  }
+  .sc-block {
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .sc-h2 {
+    font-size: 1.15rem;
+    margin-bottom: 0.7rem;
+  }
+  .sc-name {
+    display: block;
+    font-weight: 600;
+  }
+  .sc-desc {
+    display: block;
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 52ch;
+  }
+  .sc-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.6rem;
+    max-width: 52ch;
+  }
+  /* The self-check */
+  .sc-q {
+    margin-bottom: 0.9rem;
+  }
+  .sc-qtext {
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+  .sc-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .sc-choice {
+    min-height: 2.75rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--bg-raised);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .sc-choice[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .sc-results {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 0.75rem;
+  }
+  .sc-result {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    background: var(--bg-raised);
+  }
+  .sc-result[hidden] {
+    display: none;
+  }
+  .sc-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    color: var(--accent-bright);
+  }
+  /* With JS the second question and the results are driven by the script; the note about
+     the no-JS list disappears. */
+  :global(.sc-js) .sc-nojs {
+    display: none;
+  }
+  .sc-q[hidden] {
+    display: none;
+  }
+  /* The rule and the offers */
+  .sc-list {
+    margin: 0.5rem 0 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.5rem;
+    max-width: 52ch;
+    line-height: 1.5;
+  }
+  .sc-caveat {
+    margin-top: 0.9rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--muted);
+    max-width: 52ch;
+    line-height: 1.5;
+  }
+  .sc-offers {
+    display: grid;
+    gap: 1rem;
+  }
+  .sc-offer {
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-raised);
+  }
+  .sc-offer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .sc-price {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+  /* The form */
+  .sc-grid {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  @media (min-width: 640px) {
+    .sc-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  #sc-form label {
+    display: grid;
+    gap: 0.3rem;
+  }
+  #sc-form label > span {
+    font-size: 0.9rem;
+  }
+  #sc-form input:not([type="checkbox"]),
+  #sc-form select,
+  #sc-form textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-inset);
+    color: var(--ink);
+    font: inherit;
+  }
+  .sc-select,
+  .sc-message {
+    margin-bottom: 0.75rem;
+  }
+  .sc-consent {
+    grid-template-columns: auto 1fr !important;
+    align-items: start;
+    gap: 0.6rem !important;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+  .sc-consent input {
+    margin-top: 0.25rem;
+  }
+  .sc-error {
+    color: var(--bad-bright);
+    margin-bottom: 0.75rem;
+  }
+  .sc-done,
+  .sc-from-form {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    max-width: 52ch;
+  }
+  .sc-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.85rem 1.5rem;
+    border-radius: 6px;
+    border: 0;
+    background: var(--accent);
+    color: var(--bg);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .sc-cta-alt {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .sc-alt {
+    margin-top: 1rem;
+  }
+  /* FAQ, native details: works without JS */
+  .sc-faq {
+    border-bottom: 1px solid var(--line-soft);
+    padding: 0.6rem 0;
+  }
+  .sc-faq summary {
+    cursor: pointer;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .sc-faq p {
+    margin: 0.5rem 0 0.2rem;
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 52ch;
+  }
+  @media (pointer: coarse) {
+    .sc-cta {
+      width: 100%;
+    }
+  }
+</style>

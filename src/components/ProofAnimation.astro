@@ -1,0 +1,406 @@
+---
+/**
+ * The three drawings in the proof strip: a flow running, a tool being built, a
+ * dashboard filling in.
+ *
+ * Why drawn and not filmed (Daniel, 2026-08-05): the two clips he liked on
+ * automationagency.com are motion graphics, not screen recordings, and nobody
+ * licenses their product marketing for someone else's promotion — n8n, Make and
+ * Anthropic all publish press kits of logos and rules, no reusable footage. So the
+ * motion he wanted is reproduced here, in Kyuro's own palette and type.
+ *
+ * ⚖️ These are illustrations and the section says so. They carry no vendor's mark and
+ * no claim that a specific client system is on screen — the same honesty device as the
+ * hero mockup's "primjer" caption. `LiveProof` still prefers a real file in
+ * `public/proof/` whenever one appears, so a genuine recording replaces a drawing with
+ * no code change.
+ *
+ * No JavaScript. The default state of every element is its FINISHED state, and motion
+ * is added only inside `prefers-reduced-motion: no-preference` — so a visitor who asked
+ * for stillness gets a complete picture rather than a half-drawn one, which is what
+ * happens when animation is the default and the media query only pauses it.
+ */
+interface Props {
+  /** Which drawing. Matches the `asset` key in the copy, so the two cannot drift. */
+  kind: string;
+  /** Described by the surrounding figure's caption, so the drawing itself is decorative. */
+  label: string;
+}
+
+const { kind, label } = Astro.props;
+---
+
+{
+  kind === "n8n" && (
+    <div class="pa pa-flow" role="img" aria-label={label}>
+      <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        {/* connectors, drawn first so the nodes sit on top of them */}
+        <g class="pa-wires" fill="none" stroke-width="1.6" stroke-linecap="round">
+          <path class="w1" d="M92 100 C112 100 108 56 126 56" />
+          <path class="w2" d="M92 100 C112 100 108 144 126 144" />
+          <path class="w3" d="M198 56 C216 56 212 100 232 100" />
+          <path class="w4" d="M198 144 C216 144 212 100 232 100" />
+        </g>
+
+        {/* the pulse that travels the wires, one per branch */}
+        <circle class="pa-pulse p1" r="3" />
+        <circle class="pa-pulse p2" r="3" />
+
+        <g class="pa-node n1">
+          <rect x="28" y="82" width="64" height="36" rx="9" />
+          <circle cx="46" cy="100" r="5" class="pa-glyph" />
+          <rect x="58" y="94" width="22" height="3" rx="1.5" class="pa-line" />
+          <rect x="58" y="102" width="14" height="3" rx="1.5" class="pa-line" />
+        </g>
+
+        <g class="pa-node n2">
+          <rect x="126" y="38" width="72" height="36" rx="9" />
+          <rect x="140" y="50" width="44" height="3.4" rx="1.7" class="pa-line" />
+          <rect x="140" y="59" width="28" height="3.4" rx="1.7" class="pa-line" />
+        </g>
+
+        <g class="pa-node n3">
+          <rect x="126" y="126" width="72" height="36" rx="9" />
+          <rect x="140" y="138" width="44" height="3.4" rx="1.7" class="pa-line" />
+          <rect x="140" y="147" width="34" height="3.4" rx="1.7" class="pa-line" />
+        </g>
+
+        <g class="pa-node n4">
+          <rect x="232" y="82" width="60" height="36" rx="9" />
+          {/* pathLength normalises the dash maths so one keyframe draws this and the
+              sparkline alike, whatever their real lengths are */}
+          <path class="pa-check" d="M250 100.5 l7 7 l14 -15" fill="none" stroke-width="3.2"
+            stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+{
+  kind === "claude-code" && (
+    <div class="pa pa-code" role="img" aria-label={label}>
+      <div class="pa-chrome" aria-hidden="true">
+        <span /><span /><span />
+      </div>
+      <pre class="pa-term" aria-hidden="true"><code><span class="ln l1"><i class="pr">$</i> izradi tjedni izvje&#353;taj</span>
+<span class="ln l2 dim">&#8226; &#269;itam narud&#382;be iz tablice</span>
+<span class="ln l3 dim">&#8226; ra&#269;unam po komercijalistu</span>
+<span class="ln l4 dim">&#8226; sla&#382;em u PDF</span>
+<span class="ln l5 ok">&#10003; poslano na e-po&#353;tu &#183; 0,8 s</span></code></pre>
+    </div>
+  )
+}
+
+{
+  kind === "dashboard" && (
+    <div class="pa pa-dash" role="img" aria-label={label}>
+      <div class="pa-dash-head" aria-hidden="true">
+        <span class="pa-dash-title" />
+        <span class="pa-dash-pill" />
+      </div>
+      <div class="pa-dash-kpis" aria-hidden="true">
+        <span class="kpi k1" />
+        <span class="kpi k2" />
+        <span class="kpi k3" />
+      </div>
+      <svg class="pa-spark" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true">
+        <path class="pa-spark-line" fill="none" stroke-width="2.4" stroke-linecap="round"
+          stroke-linejoin="round" pathLength="1"
+          d="M4 48 L40 40 L76 44 L112 28 L148 32 L184 18 L220 22 L256 8" />
+      </svg>
+      <div class="pa-bars" aria-hidden="true">
+        <span style="--h: 38%" /><span style="--h: 62%" /><span style="--h: 48%" />
+        <span style="--h: 78%" /><span style="--h: 66%" /><span style="--h: 92%" />
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .pa {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    /* makes cqw below resolve against the box, not the viewport — without this the
+       terminal's type would be sized by the window and shrink on a phone twice over */
+    container-type: inline-size;
+  }
+
+  /* ---------- the flow ---------------------------------------------------- */
+
+  .pa-flow {
+    background: var(--bg-inset);
+    padding: 0.4rem;
+  }
+
+  .pa-flow svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .pa-wires path {
+    stroke: color-mix(in srgb, var(--c-faint) 70%, transparent);
+  }
+
+  .pa-node rect:first-child {
+    fill: color-mix(in srgb, #ffffff 7%, transparent);
+    stroke: color-mix(in srgb, var(--c-faint) 60%, transparent);
+    stroke-width: 1.2;
+  }
+
+  .pa-node .pa-line {
+    fill: color-mix(in srgb, var(--c-muted) 75%, transparent);
+  }
+
+  .pa-node .pa-glyph {
+    fill: var(--accent-bright);
+  }
+
+  .pa-node .pa-check {
+    stroke: var(--c-live);
+  }
+
+  /* Finished state: every node has run. Motion, added below, only replays it. */
+  .pa-node rect:first-child {
+    filter: none;
+  }
+
+  .pa-pulse {
+    fill: var(--accent-bright);
+    opacity: 0;
+  }
+
+  /* ---------- the terminal ------------------------------------------------ */
+
+  .pa-code {
+    background: var(--bg-inset);
+    padding: 0.7rem 0.8rem;
+    gap: 0.6rem;
+  }
+
+  .pa-chrome {
+    display: flex;
+    gap: 0.32rem;
+    flex: none;
+  }
+
+  .pa-chrome span {
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--c-faint) 80%, transparent);
+  }
+
+  .pa-term {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: clamp(0.52rem, 2.1cqw, 0.72rem);
+    line-height: 1.75;
+    color: var(--c-ink);
+    white-space: pre;
+    overflow: hidden;
+  }
+
+  .pa-term .ln {
+    display: block;
+    /* the typing reveal: a full-width clip that motion narrows and reopens */
+    clip-path: inset(0 0 0 0);
+  }
+
+  .pa-term .pr {
+    font-style: normal;
+    color: var(--accent-bright);
+    margin-right: 0.4em;
+  }
+
+  .pa-term .dim {
+    color: var(--c-muted);
+  }
+
+  .pa-term .ok {
+    color: var(--c-live);
+  }
+
+  /* ---------- the dashboard ----------------------------------------------- */
+
+  .pa-dash {
+    background: var(--bg-raised);
+    padding: 0.75rem 0.85rem;
+    gap: 0.55rem;
+  }
+
+  .pa-dash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: none;
+  }
+
+  .pa-dash-title {
+    width: 38%;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 45%, transparent);
+  }
+
+  .pa-dash-pill {
+    width: 1.9rem;
+    height: 0.62rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent-bright) 45%, transparent);
+  }
+
+  .pa-dash-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+    flex: none;
+  }
+
+  .pa-dash-kpis .kpi {
+    height: 1.15rem;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--line) 55%, transparent);
+    transform-origin: left center;
+  }
+
+  .pa-spark {
+    width: 100%;
+    height: 30%;
+    flex: none;
+  }
+
+  .pa-spark-line {
+    stroke: var(--accent);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .pa-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.28rem;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .pa-bars span {
+    flex: 1;
+    height: var(--h);
+    border-radius: 3px 3px 0 0;
+    background: color-mix(in srgb, var(--accent-bright) 55%, transparent);
+    transform-origin: bottom center;
+  }
+
+  .pa-bars span:last-child {
+    background: var(--accent-bright);
+  }
+
+  /* ---------- motion ------------------------------------------------------
+     Everything above already draws the finished picture. Only inside this query
+     does anything move, so reduced-motion visitors are never left with a picture
+     that is waiting for an animation they will not get. */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pa-node rect:first-child {
+      animation: pa-lit 6s ease-in-out infinite;
+    }
+
+    .pa-node.n1 rect:first-child { animation-delay: 0s; }
+    .pa-node.n2 rect:first-child { animation-delay: 1.1s; }
+    .pa-node.n3 rect:first-child { animation-delay: 1.5s; }
+    .pa-node.n4 rect:first-child { animation-delay: 2.6s; }
+
+    .pa-check {
+      stroke-dasharray: 1;
+      animation: pa-draw 6s ease-out infinite;
+      animation-delay: 2.8s;
+    }
+
+    .pa-pulse {
+      offset-rotate: 0deg;
+      animation: pa-travel 6s linear infinite;
+    }
+
+    .pa-pulse.p1 {
+      offset-path: path("M92 100 C112 100 108 56 126 56 L198 56 C216 56 212 100 232 100");
+    }
+
+    .pa-pulse.p2 {
+      offset-path: path("M92 100 C112 100 108 144 126 144 L198 144 C216 144 212 100 232 100");
+      animation-delay: 0.35s;
+    }
+
+    .pa-term .ln {
+      animation: pa-type 6s steps(24, end) infinite;
+    }
+
+    .pa-term .l1 { animation-delay: 0.1s; }
+    .pa-term .l2 { animation-delay: 1.0s; }
+    .pa-term .l3 { animation-delay: 1.6s; }
+    .pa-term .l4 { animation-delay: 2.2s; }
+    .pa-term .l5 { animation-delay: 2.9s; }
+
+    .pa-dash-kpis .kpi {
+      animation: pa-grow-x 6s ease-out infinite;
+    }
+
+    .pa-dash-kpis .k1 { animation-delay: 0.2s; }
+    .pa-dash-kpis .k2 { animation-delay: 0.45s; }
+    .pa-dash-kpis .k3 { animation-delay: 0.7s; }
+
+    .pa-spark-line {
+      animation: pa-draw 6s ease-out infinite;
+      animation-delay: 1.1s;
+    }
+
+    .pa-bars span {
+      animation: pa-grow-y 6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    }
+
+    .pa-bars span:nth-child(1) { animation-delay: 0.9s; }
+    .pa-bars span:nth-child(2) { animation-delay: 1.05s; }
+    .pa-bars span:nth-child(3) { animation-delay: 1.2s; }
+    .pa-bars span:nth-child(4) { animation-delay: 1.35s; }
+    .pa-bars span:nth-child(5) { animation-delay: 1.5s; }
+    .pa-bars span:nth-child(6) { animation-delay: 1.65s; }
+  }
+
+  /* A node lights amber as it runs, then settles back to the resting panel. */
+  @keyframes pa-lit {
+    0%, 6% { fill: color-mix(in srgb, #ffffff 7%, transparent); stroke: color-mix(in srgb, var(--c-faint) 60%, transparent); }
+    12%, 34% { fill: color-mix(in srgb, var(--accent-bright) 22%, transparent); stroke: var(--accent-bright); }
+    46%, 100% { fill: color-mix(in srgb, #ffffff 7%, transparent); stroke: color-mix(in srgb, var(--c-faint) 60%, transparent); }
+  }
+
+  @keyframes pa-travel {
+    0%, 4% { offset-distance: 0%; opacity: 0; }
+    8% { opacity: 1; }
+    44% { offset-distance: 100%; opacity: 1; }
+    50%, 100% { offset-distance: 100%; opacity: 0; }
+  }
+
+  @keyframes pa-draw {
+    0%, 4% { stroke-dashoffset: 1; }
+    /* the check uses a 30-unit dash, the sparkline a normalised 1 — both finish here */
+    26%, 100% { stroke-dashoffset: 0; }
+  }
+
+  @keyframes pa-type {
+    0%, 3% { clip-path: inset(0 100% 0 0); }
+    16%, 100% { clip-path: inset(0 0 0 0); }
+  }
+
+  @keyframes pa-grow-x {
+    0%, 4% { transform: scaleX(0); opacity: 0; }
+    18%, 100% { transform: scaleX(1); opacity: 1; }
+  }
+
+  @keyframes pa-grow-y {
+    0%, 8% { transform: scaleY(0); }
+    28%, 100% { transform: scaleY(1); }
+  }
+</style>

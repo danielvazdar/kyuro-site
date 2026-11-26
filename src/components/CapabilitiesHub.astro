@@ -1,0 +1,249 @@
+---
+/**
+ * /usluge/ — ONE page, each service in full.
+ *
+ * Collapsed from four cards pointing at four thin subpages on 2026-08-05 (Daniel: *"why not
+ * just simply talk about each service in detail on the same page. Bit more scrolling, but
+ * having a seperate sub page for each little thing is not good."*). He is right: the cards
+ * said almost nothing, so the page's only job was to send you somewhere else — a visitor
+ * who wanted to know what Kyuro does had to click four times to find out.
+ *
+ * The process ladder runs ONCE at the end rather than being repeated inside every service,
+ * which is what made the subpages feel padded.
+ */
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import ServiceIcon from "./ServiceIcon.astro";
+import { SITE, callUrl } from "../config";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+import { serviceNode } from "../schema";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+
+const entries = (await getCollection("capabilities", (e) => isEntryFor(e.id, lang))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+/**
+ * One Service node per capability the page actually describes in full, so the list is
+ * driven by the collection rather than restated here — a new capability file describes
+ * itself with no edit, exactly like the footer and the logo wall.
+ */
+const schema = entries.map((entry) =>
+  serviceNode({
+    name: entry.data.name,
+    description: entry.data.tagline,
+    url: new URL(path("/usluge/", lang), SITE.url).href,
+  }),
+);
+---
+
+<Base
+  title={t.capabilityPage.hubMetaTitle}
+  description={t.capabilityPage.hubMetaDescription}
+  schema={schema}
+>
+  <main>
+    <header class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">{t.capabilityPage.kicker}</span>
+        <h1 class="display">{t.capabilityPage.hubHeading}</h1>
+        <p class="lede">{t.capabilityPage.hubIntro}</p>
+
+        {/* A short contents list, because the page is now long by design. */}
+        <ul class="cap-toc">
+          {
+            entries.map((entry, i) => (
+              <li>
+                <a href={`#${entrySlug(entry.id)}`}>
+                  <span class="cap-toc-n">{String(i + 1).padStart(2, "0")}</span>
+                  {entry.data.name}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </header>
+
+    {
+      entries.map((entry, i) => (
+        <section
+          class:list={["section", "cap", { "section--raised": i % 2 === 1 }]}
+          id={entrySlug(entry.id)}
+        >
+          <div class="wrap">
+            <div class="cap-head">
+              <span class="cap-icon" aria-hidden="true">
+                <ServiceIcon index={i} />
+              </span>
+              <div>
+                <span class="eyebrow">{entry.data.name}</span>
+                <h2 class="display cap-title">{entry.data.hero.headline}</h2>
+                <p class="lede">{entry.data.hero.sub}</p>
+              </div>
+            </div>
+
+            <div class="cap-body">
+              <div>
+                <h3 class="cap-sub">{t.capabilityPage.includesHead}</h3>
+                <ul class="ind-deliverables">
+                  {entry.data.includes.map((item) => (
+                    <li>
+                      <span class="ind-check" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m4 12 5.5 5.5L20 7" />
+                        </svg>
+                      </span>
+                      <div>
+                        <h4>{item.title}</h4>
+                        <p>{item.desc}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div class="cap-aside">
+                <h3 class="cap-sub">{t.capabilityPage.examplesHead}</h3>
+                <ul class="cap-examples">
+                  {entry.data.examples.map((ex) => (
+                    <li>{ex}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      ))
+    }
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{t.capabilityPage.processHead}</h2>
+          <span class="k">{t.home.process.kicker}</span>
+        </div>
+        <ol class="steps">
+          {
+            t.home.process.steps.map((step) => (
+              <li>
+                <h3>{step.name}</h3>
+                <p>{step.desc}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="display">{t.home.ctaBand.title}</h2>
+        <p>{t.home.ctaBand.body}</p>
+        <a
+          class="btn btn-primary"
+          href={callUrl(lang)}
+          rel="noopener noreferrer"
+          data-umami-event="cta-call">{t.home.ctaBand.cta}</a
+        >
+        <a class="btn btn-ghost" href={path("/work/", lang)}>{t.capabilityPage.ctaSecondary}</a>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .cap-toc {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.6rem;
+  }
+
+  .cap-toc a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    background: var(--bg-raised);
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+
+  .cap-toc a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .cap-toc-n {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--faint);
+  }
+
+  /* An anchored jump must not land the heading under the sticky header. */
+  .cap {
+    scroll-margin-top: 5rem;
+  }
+
+  .cap-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .cap-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent-bright) 16%, transparent);
+    color: var(--accent);
+  }
+
+  .cap-title {
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    margin: 0.5rem 0 0.7rem;
+  }
+
+  .cap-body {
+    display: grid;
+    gap: clamp(1.5rem, 4vw, 2.6rem);
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  @media (max-width: 820px) {
+    .cap-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .cap-sub {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 1rem;
+  }
+
+  .cap-aside {
+    align-self: start;
+  }
+</style>

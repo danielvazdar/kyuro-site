@@ -1,0 +1,145 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import HeroVisual from "./HeroVisual.astro";
+import BeforeAfter from "./BeforeAfter.astro";
+import ServiceIcon from "./ServiceIcon.astro";
+import Demo from "./Demo.astro";
+import LiveProof from "./LiveProof.astro";
+import LogoWall from "./LogoWall.astro";
+import { callUrl } from "../config";
+import { getLang, useCopy, path, isEntryFor, entrySlug, withEmphasis } from "../i18n";
+
+// The Croatian home at /hr/ (the English home is EnHomePage.astro). The language still comes
+// from the URL, so the page file holds no copy; all of it is in hr.ts.
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const home = path("/", lang);
+
+// Industry pages, same language rule as the case studies.
+const industries = (
+  await getCollection("industries", (entry) => isEntryFor(entry.id, lang))
+).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Base>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="hero-badge"><i class="hero-badge-dot" aria-hidden="true"></i>{t.home.hero.badge}</span>
+          <h1 class="display">{t.home.hero.headingLead} <em>{t.home.hero.headingEm}</em></h1>
+          <p class="lede">{t.home.hero.lede}</p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href={callUrl(lang)} rel="noopener noreferrer" data-umami-event="cta-call"
+              >{t.home.hero.ctaPrimary}</a
+            >
+            <a class="btn btn-ghost" href={path("/work/", lang)}>{t.home.hero.ctaSecondary}</a>
+          </div>
+          <ul class="hero-points">
+            {
+              t.home.hero.points.map((point) => (
+                <li>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m4 12 5.5 5.5L20 7" />
+                  </svg>
+                  {point}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <HeroVisual />
+      </div>
+    </section>
+
+    <BeforeAfter />
+
+    <section class="section" id="services">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{t.home.services.head}</h2>
+          <span class="k">{t.home.services.kicker}</span>
+        </div>
+        <ul class="svc">
+          {
+            t.home.services.items.map((s, i) => (
+              <li>
+                <span class="svc-tile" data-tile={i} aria-hidden="true">
+                  <ServiceIcon name={(["loop", "link", "panel", "chart"] as const)[i]} />
+                </span>
+                <h3>{s.name}</h3>
+                <p>{s.desc}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <Demo />
+
+    <section class="section" id="industries">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{t.home.industries.head}</h2>
+          <span class="k">{t.home.industries.kicker}</span>
+        </div>
+        <ul class="ind-grid">
+          {
+            industries.map((entry) => (
+              <li>
+                <a class="ind-card" href={`${path("/za/", lang)}#${entrySlug(entry.id)}`}>
+                  <h3>{entry.data.name}</h3>
+                  <p>{entry.data.hero.headline}</p>
+                  <span class="ind-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="ind-all">
+          <a href={path("/za/", lang)}>{t.home.industries.viewAll}</a>
+        </p>
+      </div>
+    </section>
+
+    {/* Proof that it runs, then who pays for it — the reference's own order. */}
+    <LiveProof />
+
+    <LogoWall />
+
+    {/* The homepage carries NO prices (Daniel, 2026-08-05) — pricing lives on /pricing,
+        linked from the nav. The old #pricing section repeated the same ladder the demo
+        and process sections already walk. */}
+    <section class="section section--raised" id="about">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{t.home.process.head}</h2>
+          <span class="k">{t.home.process.kicker}</span>
+        </div>
+        <p class="lede section-intro" set:html={withEmphasis(t.home.process.intro)} />
+        <ol class="steps">
+          {
+            t.home.process.steps.map((step) => (
+              <li>
+                <h3>{step.name}</h3>
+                <p>{step.desc}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="display">{t.home.ctaBand.title}</h2>
+        <p>{t.home.ctaBand.body}</p>
+        <a class="btn btn-primary" href={callUrl(lang)} rel="noopener noreferrer" data-umami-event="cta-call"
+          >{t.home.ctaBand.cta}</a
+        >
+      </div>
+    </section>
+  </main>
+</Base>

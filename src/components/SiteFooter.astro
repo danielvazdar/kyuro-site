@@ -1,0 +1,248 @@
+---
+/**
+ * The site footer — a real menu, not a legal strip (Daniel, 2026-08-05).
+ *
+ * Every column is built from the content collections rather than a hand-written list,
+ * so a new capability, industry or platform appears down here the moment its file
+ * exists. A footer maintained by hand is the first thing to go stale, and a dead link
+ * in the footer is on every page of the site at once.
+ */
+import { getCollection } from "astro:content";
+import { SITE, CONSENT_ENABLED, callUrl } from "../config";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+
+/** Ordered slugs+names for one collection in the current language. */
+async function menu(
+  collection: "capabilities" | "industries" | "platforms",
+  base: string,
+  anchored = false,
+) {
+  const entries = (await getCollection(collection, (e) => isEntryFor(e.id, lang))).sort(
+    (a, b) => a.data.order - b.data.order,
+  );
+  return entries.map((entry) => ({
+    name: entry.data.name,
+    // Capabilities, platforms and industries each live as sections on one page, so every
+    // footer link here is an anchor.
+    href: anchored
+      ? `${path(base, lang)}#${entrySlug(entry.id)}`
+      : path(`${base}${entrySlug(entry.id)}/`, lang),
+  }));
+}
+
+const capabilities = await menu("capabilities", "/usluge/", true);
+// Same reasoning as platforms below: 14 industries made this column three times
+// taller than every other one and left the footer visibly lop-sided.
+const industries = (await menu("industries", "/za/", true)).slice(0, 6);
+// The platform list is 22 long; the footer shows the first handful and links onward,
+// because a 22-item column is a wall, not a menu.
+const platforms = (await menu("platforms", "/platforme/", true)).slice(0, 6);
+// Connections are the one family with a URL per entry, so these are real links rather than
+// anchors — which is most of the point of the column: a crawler reaches all twelve from
+// every page of the site. Empty in English (no /en/ entries yet), and the whole column is
+// dropped in that case rather than linking at pages that would 404.
+const connections = await menu("connections", "/povezivanje/", false);
+---
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-cols">
+      <div class="footer-brand">
+        <a class="footer-mark" href={path("/", lang)}>Kyuro<span>.</span></a>
+        <p class="footer-tagline">{t.footer.tagline}</p>
+        <a class="footer-mail" href={`mailto:${SITE.email}`} data-umami-event="cta-email">
+          {SITE.email}
+        </a>
+        <a class="footer-tel" href={SITE.phoneHref} data-umami-event="cta-phone">
+          {SITE.phoneDisplay}
+        </a>
+        <a class="btn btn-primary footer-cta" href={callUrl(lang)} rel="noopener noreferrer"
+          data-umami-event="cta-call">{t.nav.bookCall}</a>
+      </div>
+
+      <nav class="footer-col" aria-labelledby="ft-svc">
+        <h2 id="ft-svc"><a href={path("/usluge/", lang)}>{t.nav.services}</a></h2>
+        <ul>
+          {capabilities.map((item) => <li><a href={item.href}>{item.name}</a></li>)}
+        </ul>
+      </nav>
+
+      <nav class="footer-col" aria-labelledby="ft-ind">
+        <h2 id="ft-ind"><a href={path("/za/", lang)}>{t.nav.industries}</a></h2>
+        <ul>
+          {industries.map((item) => <li><a href={item.href}>{item.name}</a></li>)}
+          <li><a href={path("/za/", lang)}>{t.home.industries.viewAll}</a></li>
+        </ul>
+      </nav>
+
+      <nav class="footer-col" aria-labelledby="ft-plat">
+        <h2 id="ft-plat"><a href={path("/platforme/", lang)}>{t.nav.platforms}</a></h2>
+        <ul>
+          {platforms.map((item) => <li><a href={item.href}>{item.name}</a></li>)}
+          <li><a href={path("/platforme/", lang)}>{t.stack.viewAll}</a></li>
+        </ul>
+      </nav>
+
+      {
+        connections.length > 0 && (
+          <nav class="footer-col" aria-labelledby="ft-conn">
+            <h2 id="ft-conn"><a href={path("/povezivanje/", lang)}>{t.nav.connections}</a></h2>
+            <ul>
+              {connections.map((item) => <li><a href={item.href}>{item.name}</a></li>)}
+            </ul>
+          </nav>
+        )
+      }
+
+      <nav class="footer-col" aria-labelledby="ft-co">
+        <h2 id="ft-co">{t.footer.company}</h2>
+        <ul>
+          <li><a href={path("/work/", lang)}>{t.nav.work}</a></li>
+          {/* Croatian only, like the nav: there is no English price list (Daniel, 2026-10-20). */}
+          {lang === "hr" && <li><a href={path("/pricing/", lang)}>{t.nav.pricing}</a></li>}
+          <li><a href={path("/about/", lang)}>{t.nav.about}</a></li>
+          <li><a href={path("/contact/", lang)}>{t.footer.contact}</a></li>
+          <li><a href={path("/privacy/", lang)}>{t.footer.privacy}</a></li>
+          <li><a href={path("/security/", lang)}>{t.footer.security}</a></li>
+          <li><a href={path("/terms/", lang)}>{t.footer.terms}</a></li>
+          <li><a href={path("/refunds/", lang)}>{t.footer.refunds}</a></li>
+          {
+            CONSENT_ENABLED && (
+              <li>
+                <button type="button" class="link-btn" onclick="window.kyuroConsent.open()">
+                  {t.footer.cookieSettings}
+                </button>
+              </li>
+            )
+          }
+        </ul>
+      </nav>
+    </div>
+
+    <div class="footer-base">
+      <span class="legal">{SITE.legal}</span>
+      <span>{t.footer.rights}</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--line-soft);
+    background: var(--bg-raised);
+    padding-block: clamp(2.6rem, 6vw, 4rem) 1.6rem;
+    margin-top: clamp(3rem, 8vw, 5rem);
+  }
+
+  .footer-cols {
+    display: grid;
+    gap: clamp(1.8rem, 4vw, 2.6rem);
+    grid-template-columns: minmax(220px, 1.4fr) repeat(4, minmax(140px, 1fr));
+  }
+
+  @media (max-width: 900px) {
+    .footer-cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 520px) {
+    .footer-cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .footer-mark {
+    font-family: var(--font-display);
+    font-stretch: 118%;
+    font-weight: 640;
+    font-size: 1.25rem;
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+
+  .footer-mark span {
+    color: var(--accent-bright);
+  }
+
+  .footer-tagline {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0.6rem 0 1rem;
+    max-width: 30ch;
+  }
+
+  .footer-mail {
+    display: inline-block;
+    font-size: 0.92rem;
+  }
+
+  /* Its own line under the address rather than beside it: on a 320px column the two run
+     together into something that reads as one string, and a phone number a reader cannot
+     see the edges of is a phone number they will not dial. */
+  .footer-tel {
+    display: block;
+    font-size: 0.92rem;
+    margin: 0.25rem 0 1.1rem;
+  }
+
+  .footer-cta {
+    display: inline-block;
+  }
+
+  /* The heading IS the hub link — that kept its own label out of the list below,
+     where it read as a duplicate of the column title. */
+  .footer-col h2 a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .footer-col h2 a:hover {
+    color: var(--accent);
+  }
+
+  .footer-col h2 {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 0.85rem;
+  }
+
+  .footer-col ul {
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .footer-col a,
+  .footer-col .link-btn {
+    color: var(--muted);
+    font-size: 0.92rem;
+    text-decoration: none;
+    text-align: left;
+  }
+
+  .footer-col a:hover,
+  .footer-col .link-btn:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  .footer-base {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+    justify-content: space-between;
+    margin-top: clamp(2rem, 5vw, 3rem);
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--line-soft);
+    color: var(--faint);
+    font-size: 0.82rem;
+  }
+</style>

@@ -1,0 +1,395 @@
+---
+/**
+ * The same Monday, twice.
+ *
+ * This is the section that shows what Kyuro does without a photograph or a diagram: the
+ * left card is *laid out* as chaos — notes scattered, rotated, overlapping, one urgent,
+ * one never done — and the right is *laid out* as calm: one aligned list, ticked off.
+ * The layout makes the argument, so the copy doesn't have to.
+ *
+ * The last checklist item is deliberately NOT ticked. A card where the machine did
+ * everything is a fantasy and reads as one; leaving the human job visible is what makes
+ * the rest believable — and it happens to be the honest description of the offer.
+ *
+ * Rotations are fixed per index, not random: a random tilt changes on every build and
+ * would make every deploy a visual diff.
+ */
+import { getLang, useCopy } from "../i18n";
+
+const t = useCopy(getLang(Astro.url));
+const b = t.beforeAfter;
+
+// Tilt and horizontal offset per note. Hand-set so the pile looks dropped, not generated.
+// Offsets sum to zero on purpose: any net value drifts the whole pile sideways, which
+// reads as a layout bug rather than as scatter.
+const SCATTER = [
+  { rot: -2.5, x: -8 },
+  { rot: 1.8, x: 14 },
+  { rot: -1.2, x: -6 },
+  { rot: 2.6, x: 18 },
+  { rot: -3.1, x: 4 },
+  { rot: 1.1, x: -12 },
+  { rot: -1.8, x: -10 },
+];
+---
+
+<section class="section ba-section" id="prije-poslije">
+  <div class="wrap">
+    <div class="ba-head">
+      <span class="ba-badge">{b.badge}</span>
+      <h2 class="display ba-title">
+        {b.headingLead}<br /><em>{b.headingEm}</em>
+      </h2>
+    </div>
+
+    <div class="ba-grid">
+      <!-- BEFORE -->
+      <article class="ba-card ba-before">
+        <header class="ba-card-head">
+          <span class="ba-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </span>
+          <h3>{b.before.title}</h3>
+        </header>
+        <p class="ba-intro">{b.before.intro}</p>
+
+        <ul class="ba-notes">
+          {
+            b.before.notes.map((n, i) => (
+              <li
+                class:list={["ba-note", { "is-stale": n.stale }]}
+                style={`--rot:${SCATTER[i % SCATTER.length].rot}deg; --x:${SCATTER[i % SCATTER.length].x}px; --i:${i}`}
+              >
+                {n.urgent && <span class="ba-urgent">HITNO</span>}
+                <span class="ba-note-text">{n.text}</span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="ba-foot">{b.before.footer}</p>
+      </article>
+
+      <!-- AFTER -->
+      <article class="ba-card ba-after">
+        <header class="ba-card-head">
+          <span class="ba-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z"></path>
+              <path d="M17 10h1.6a2.4 2.4 0 0 1 0 4.8H17"></path>
+              <path d="M7 3v2.5M11 3v2.5"></path>
+            </svg>
+          </span>
+          <h3>{b.after.title}</h3>
+        </header>
+        <p class="ba-body">{b.after.body}</p>
+
+        <div class="ba-list">
+          <p class="ba-list-title">{b.after.listTitle}</p>
+          <ul>
+            {
+              b.after.items.map((item) => (
+                <li class:list={["ba-item", { "is-done": item.done }]}>
+                  <span class="ba-check" aria-hidden="true">
+                    {item.done ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m4 12 5.5 5.5L20 7"></path>
+                      </svg>
+                    ) : (
+                      <span class="ba-box" />
+                    )}
+                  </span>
+                  <span>{item.text}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="ba-list-foot">{b.after.footer}</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Scoped so the before/after palette cannot leak into the rest of the site. Muted
+     against the reference's brighter tones — this sits on porcelain, not on white. */
+  .ba-section {
+    --warn: #a8442a;
+    --warn-tint: #f7ece7;
+    --warn-line: rgba(168, 68, 42, 0.16);
+    --calm: #4a7256;
+    --calm-tint: #eef3ee;
+    --calm-line: rgba(74, 114, 86, 0.16);
+  }
+
+  .ba-head {
+    text-align: center;
+    margin-bottom: clamp(2rem, 5vh, 3.2rem);
+  }
+
+  .ba-badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent-bright) 16%, transparent);
+    border-radius: 999px;
+    padding: 0.34rem 0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  .ba-title {
+    font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+    text-wrap: balance;
+  }
+
+  /* The type contrast the reference leans on: the second line answers the first. */
+  .ba-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .ba-grid {
+    display: grid;
+    gap: 1.4rem;
+  }
+
+  @media (min-width: 860px) {
+    .ba-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+    }
+  }
+
+  .ba-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    padding: 1.6rem 1.5rem 1.8rem;
+    border: 1px solid;
+  }
+
+  .ba-before {
+    background: var(--warn-tint);
+    border-color: var(--warn-line);
+  }
+
+  .ba-after {
+    background: var(--calm-tint);
+    border-color: var(--calm-line);
+  }
+
+  .ba-card-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .ba-icon {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 9px;
+    flex: 0 0 auto;
+  }
+
+  .ba-icon svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .ba-before .ba-icon {
+    background: color-mix(in srgb, var(--warn) 14%, transparent);
+    color: var(--warn);
+  }
+
+  .ba-after .ba-icon {
+    background: color-mix(in srgb, var(--calm) 14%, transparent);
+    color: var(--calm);
+  }
+
+  .ba-card h3 {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 640;
+    font-size: 1.12rem;
+  }
+
+  .ba-before h3 {
+    color: var(--warn);
+  }
+
+  .ba-after h3 {
+    color: var(--calm);
+  }
+
+  .ba-intro {
+    color: var(--warn);
+    font-size: 0.92rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .ba-body {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  /* --- the pile ------------------------------------------------------------- */
+
+  .ba-notes {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 0.6rem;
+    margin-bottom: 1.6rem;
+    /* Slight negative margin so the tilted notes can break the card's inner edge —
+       a pile that respects its container doesn't read as a pile. */
+    margin-inline: -0.35rem;
+  }
+
+  .ba-note {
+    position: relative;
+    background: #f6e6a8;
+    border-radius: 5px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    box-shadow: 0 2px 6px rgba(27, 29, 24, 0.09);
+    transform: rotate(var(--rot)) translateX(var(--x));
+  }
+
+  .ba-note:nth-child(3n + 2) {
+    background: #f3cfd3;
+  }
+
+  .ba-note:nth-child(3n) {
+    background: #f5d9b0;
+  }
+
+  .ba-note.is-stale .ba-note-text {
+    text-decoration: line-through;
+    opacity: 0.62;
+  }
+
+  .ba-urgent {
+    position: absolute;
+    top: -0.55rem;
+    right: -0.4rem;
+    background: var(--warn);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.09em;
+    padding: 0.12rem 0.35rem;
+    border-radius: 3px;
+    transform: rotate(4deg);
+  }
+
+  .ba-foot {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    color: var(--warn);
+    font-size: 0.85rem;
+    text-align: center;
+    opacity: 0.85;
+  }
+
+  /* --- the list ------------------------------------------------------------- */
+
+  .ba-list {
+    margin-top: auto;
+    background: var(--bg-raised);
+    border: 1px solid var(--calm-line);
+    border-radius: 10px;
+    padding: 1.1rem 1.1rem 0.9rem;
+  }
+
+  .ba-list-title {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.8rem;
+  }
+
+  .ba-list ul {
+    list-style: none;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .ba-item {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    font-size: 0.88rem;
+    line-height: 1.4;
+  }
+
+  .ba-check {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.15rem;
+    color: var(--calm);
+  }
+
+  .ba-check svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .ba-box {
+    display: block;
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 1.5px solid var(--line);
+    border-radius: 3px;
+  }
+
+  .ba-item.is-done {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--calm) 55%, transparent);
+  }
+
+  .ba-item.is-done .ba-check {
+    text-decoration: none;
+  }
+
+  .ba-item:not(.is-done) {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .ba-list-foot {
+    margin-top: 0.9rem;
+    padding-top: 0.7rem;
+    border-top: 1px dashed var(--line-soft);
+    font-size: 0.76rem;
+    color: var(--faint);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ba-note {
+      animation: drop 420ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+      animation-delay: calc(var(--i) * 70ms);
+    }
+
+    @keyframes drop {
+      from {
+        opacity: 0;
+        transform: rotate(0deg) translateY(-6px);
+      }
+    }
+  }
+</style>

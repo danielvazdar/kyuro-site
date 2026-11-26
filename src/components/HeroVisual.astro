@@ -1,0 +1,362 @@
+---
+/**
+ * Hero visual — a live "the system is working for you" feed, replacing the dashboard
+ * mockup Daniel rejected (2026-08-05: "doesn't do its job and I don't like it visually —
+ * we need something that says 'this new system is making my life easier and saving me
+ * time'").
+ *
+ * A dashboard shows numbers; it doesn't show relief. This shows chores completing
+ * THEMSELVES, one by one, each stamped with the minutes it would have cost — and a
+ * headline counter accumulating the time saved as each one lands. The numbers are the
+ * sum of what you just watched happen, not a claimed statistic; the frame still says
+ * "primjer" because the events are illustrative.
+ *
+ * Resilience contract:
+ *  - The markup renders a COMPLETE final state: the day's total plus the five most
+ *    recent rows. No JS, or prefers-reduced-motion, gets exactly that — nothing blank.
+ *  - With motion allowed, the script rewinds and replays: rows land newest-on-top
+ *    (first four briskly, the rest at a calm pace), the counter tweens up with each
+ *    landing, and the feed keeps at most five rows visible.
+ *  - Everything animates via transform/opacity only.
+ */
+import { getLang, useCopy } from "../i18n";
+
+const t = useCopy(getLang(Astro.url));
+const v = t.home.heroVisual;
+
+const total = v.rows.reduce((sum, row) => sum + row.minutes, 0);
+const VISIBLE = 5;
+
+const formatMinutes = (n: number) => {
+  if (n < 60) return `${n} min`;
+  const h = Math.floor(n / 60);
+  const m = n % 60;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+};
+---
+
+<figure class="feed" role="img" aria-label={v.alt} data-herofeed>
+  <div class="feed-bar" aria-hidden="true">
+    <span class="feed-dots"><i></i><i></i><i></i></span>
+    <span class="feed-title">{v.title}</span>
+    <span class="feed-caption">{v.caption}</span>
+  </div>
+
+  <div class="feed-saved" aria-hidden="true">
+    <span class="feed-saved-label">{v.savedLabel}</span>
+    <b class="feed-saved-value" data-total={total}>{formatMinutes(total)}</b>
+  </div>
+
+  <ul class="feed-rows" aria-hidden="true">
+    {
+      v.rows.map((row, i) => (
+        <li
+          class="feed-row"
+          data-minutes={row.minutes}
+          hidden={i < v.rows.length - VISIBLE}
+        >
+          <span class="feed-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path class="feed-check-path" d="m4 12 5.5 5.5L20 7" />
+            </svg>
+          </span>
+          <span class="feed-text">{row.text}</span>
+          <span class="feed-meta">
+            <span class="feed-chip">+{row.minutes} min</span>
+            <span class="feed-time">{row.time}</span>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</figure>
+
+<script>
+  // Replay the server-rendered final state as a live feed. The markup is already
+  // complete, so bailing out anywhere leaves a correct static card.
+  const root = document.querySelector("[data-herofeed]");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (root && !reduced) {
+    const counter = root.querySelector<HTMLElement>(".feed-saved-value");
+    const rows = [...root.querySelectorAll<HTMLElement>(".feed-row")];
+    const list = root.querySelector<HTMLElement>(".feed-rows");
+    const VISIBLE = 5;
+    const BRISK = 4; // rows that land quickly on entrance
+    const BRISK_GAP = 550;
+    const CALM_GAP = 3200;
+
+    const fmt = (n: number) => {
+      if (n < 60) return `${n} min`;
+      const h = Math.floor(n / 60);
+      const m = n % 60;
+      return m === 0 ? `${h} h` : `${h} h ${m} min`;
+    };
+
+    if (counter && list && rows.length) {
+      let saved = 0;
+      let shown = 0;
+
+      // Rewind: hide everything, zero the counter, mark the card animated.
+      root.classList.add("is-animated");
+      for (const row of rows) {
+        row.hidden = true;
+        row.classList.add("feed-row-anim");
+      }
+      counter.textContent = fmt(0);
+
+      const tween = (from: number, to: number) => {
+        const t0 = performance.now();
+        const DUR = 420;
+        const step = (now: number) => {
+          const p = Math.min(1, (now - t0) / DUR);
+          counter.textContent = fmt(Math.round(from + (to - from) * (1 - (1 - p) ** 3)));
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+
+      const land = (i: number) => {
+        const row = rows[i];
+        // Newest first: rows land at the top, like messages arriving.
+        list.prepend(row);
+        row.hidden = false;
+        requestAnimationFrame(() => row.classList.add("is-landed"));
+
+        const from = saved;
+        saved += Number(row.dataset.minutes) || 0;
+        tween(from, saved);
+        counter.classList.remove("is-pulsing");
+        void counter.offsetWidth;
+        counter.classList.add("is-pulsing");
+
+        shown += 1;
+        if (shown > VISIBLE) {
+          const oldest = list.querySelector<HTMLElement>(".feed-row.is-landed:last-child");
+          if (oldest) {
+            oldest.classList.add("is-leaving");
+            setTimeout(() => oldest.remove(), 400);
+            shown -= 1;
+          }
+        }
+
+        if (i + 1 < rows.length) {
+          setTimeout(() => land(i + 1), i + 1 < BRISK ? BRISK_GAP : CALM_GAP);
+        }
+      };
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              io.disconnect();
+              setTimeout(() => land(0), 350);
+            }
+          }
+        },
+        { threshold: 0.3 },
+      );
+      io.observe(root);
+    }
+  }
+</script>
+
+<style>
+  .feed {
+    position: relative;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.6) inset,
+      0 18px 44px rgba(27, 29, 24, 0.14);
+  }
+
+  .feed-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--ink) 4%, var(--bg-raised));
+  }
+
+  .feed-dots {
+    display: flex;
+    gap: 0.3rem;
+  }
+
+  .feed-dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--line);
+  }
+
+  .feed-dots i:first-child {
+    background: var(--accent-bright);
+  }
+
+  .feed-title {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 600;
+    font-size: 0.86rem;
+  }
+
+  .feed-caption {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  /* --- the headline: time given back ---------------------------------------- */
+
+  .feed-saved {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.2rem 0.9rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .feed-saved-label {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .feed-saved-value {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .feed-saved-value.is-pulsing {
+    animation: feed-pulse 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @keyframes feed-pulse {
+    30% {
+      transform: scale(1.05);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  /* --- the feed itself ------------------------------------------------------- */
+
+  .feed-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0.6rem 1.2rem 1rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .feed-row {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ink) 3%, transparent);
+  }
+
+  .feed-check {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent-bright) 18%, var(--bg-raised));
+    color: var(--accent);
+  }
+
+  .feed-check svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .feed-text {
+    font-size: 0.85rem;
+    line-height: 1.35;
+    min-width: 0;
+  }
+
+  .feed-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex: 0 0 auto;
+  }
+
+  .feed-chip {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent-bright) 14%, transparent);
+    border-radius: 999px;
+    padding: 0.18rem 0.5rem;
+    white-space: nowrap;
+  }
+
+  .feed-time {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- motion (script-gated: .is-animated only ever exists with JS) ---------- */
+
+  .is-animated .feed-row-anim {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      opacity 480ms ease,
+      transform 480ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .is-animated .feed-row-anim.is-landed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .is-animated .feed-row-anim.is-landed .feed-check-path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    animation: feed-check-draw 340ms 180ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
+  @keyframes feed-check-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .is-animated .feed-row-anim.is-leaving {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  @media (max-width: 460px) {
+    .feed-time {
+      display: none;
+    }
+  }
+</style>

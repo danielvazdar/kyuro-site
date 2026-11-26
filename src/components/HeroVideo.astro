@@ -1,0 +1,130 @@
+---
+/**
+ * The brag reel under the English home hero (22 s, silent, 1920×1080).
+ *
+ * ⛔ No `autoplay` attribute — that is how reduced motion is respected. The script below
+ * starts playback only when `prefers-reduced-motion: reduce` does not match, and pauses
+ * if the preference switches on mid-visit. Without JS, or with reduced motion, the visitor
+ * sees the poster as a still, which is also what shows while the file loads or if it fails.
+ *
+ * Full width, outside the content column. The box is sized by `aspect-ratio` and the width/height attributes before anything loads,
+ * so nothing below it shifts. `preload="none"` keeps the 3–5 MB file out of the first load
+ * for anyone who never gets it played.
+ *
+ * Looping motion longer than 5 s needs a way to stop it (WCAG 2.2.2), hence the button. The
+ * video itself is aria-hidden: the headline above it carries the meaning, the reel is show.
+ * Assets are copies of social/brag-v4/web/, not symlinks — rsync -l would ship a dangling link.
+ */
+import { HOME_EN } from "../home-en/copy";
+
+const { pause, play } = HOME_EN.video;
+---
+
+<div class="hero-video" data-hero-video data-label-pause={pause} data-label-play={play}>
+  <video
+    muted
+    loop
+    playsinline
+    preload="none"
+    poster="/video/brag-web-poster.jpg"
+    width="1920"
+    height="1080"
+    aria-hidden="true"
+  >
+    <source src="/video/brag-web.webm" type="video/webm" />
+    <source src="/video/brag-web.mp4" type="video/mp4" />
+  </video>
+  {/* Hidden until the script runs: without JS there is nothing for it to control. */}
+  <button class="hero-video-toggle" type="button" hidden>{play}</button>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-hero-video]");
+  const video = root?.querySelector("video");
+  const toggle = root?.querySelector<HTMLButtonElement>(".hero-video-toggle");
+
+  if (root && video && toggle) {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const labels = { pause: root.dataset.labelPause ?? "", play: root.dataset.labelPlay ?? "" };
+    // A visitor who pressed pause keeps it paused, whatever the motion preference does later.
+    let pausedByVisitor = false;
+
+    // The label carries the state ("Pause video" / "Play video"), so there is no aria-pressed:
+    // ARIA toggle buttons must keep one label, and both together read "Pause video, pressed".
+    const sync = () => {
+      toggle.textContent = video.paused ? labels.play : labels.pause;
+    };
+    // play() rejects when the browser refuses playback (data saver, a policy). Nothing is
+    // lost: the poster stays, and sync() leaves the button offering "play".
+    const start = () => video.play().catch(sync);
+    const follow = () => {
+      if (reduce.matches) video.pause();
+      else if (!pausedByVisitor) start();
+    };
+
+    video.addEventListener("play", sync);
+    video.addEventListener("pause", sync);
+    toggle.addEventListener("click", () => {
+      pausedByVisitor = !video.paused;
+      if (video.paused) start();
+      else video.pause();
+    });
+    reduce.addEventListener("change", follow);
+
+    toggle.hidden = false;
+    follow();
+    sync();
+  }
+</script>
+
+<style>
+  .hero-video {
+    position: relative;
+    margin-bottom: clamp(3rem, 7vh, 4.5rem);
+  }
+
+  /* Full bleed (Daniel, 2026-10-20): first thing under the header, edge to edge, no frame.
+     Not a background: it keeps its own 16:9 box above the copy, so no text sits on it.
+     On screens wider than 16:9 it would be taller than the window, so the height is capped
+     at the window minus the header and the reel is letterboxed (`contain`), never cropped:
+     the slides carry text. */
+  .hero-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    /* 4rem nav + its 1px bottom border */
+    max-height: calc(100svh - 4rem - 1px);
+    object-fit: contain;
+    background: var(--bg);
+  }
+
+  .hero-video-toggle {
+    position: absolute;
+    right: var(--gutter);
+    bottom: var(--gutter);
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 600;
+    /* 44px: the WCAG 2.5.5 tap target, on a control phones will use. */
+    min-height: 2.75rem;
+    color: var(--c-ink);
+    background: rgba(20, 17, 11, 0.72);
+    background: color-mix(in srgb, var(--bg-inset) 72%, transparent);
+    border: 1px solid rgba(239, 232, 217, 0.25);
+    border: 1px solid color-mix(in srgb, var(--c-ink) 25%, transparent);
+    border-radius: 999px;
+    padding: 0.4rem 1rem;
+    cursor: pointer;
+  }
+
+  .hero-video-toggle:hover {
+    background: rgba(20, 17, 11, 0.88);
+    background: color-mix(in srgb, var(--bg-inset) 88%, transparent);
+  }
+
+  .hero-video-toggle:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+  }
+</style>

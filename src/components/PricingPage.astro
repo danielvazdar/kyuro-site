@@ -1,0 +1,364 @@
+---
+/**
+ * The dedicated pricing page — the reference's STYLE (card trio with a featured middle,
+ * ribbon, comparison table, FAQ), Kyuro's MODEL (free call → €399 Blueprint → fixed-price
+ * Sprint). Three reference tactics deliberately not copied: the billing toggle (nothing
+ * here is subscribed to), the countdown bonus (fake urgency), and per-plan monthly prices
+ * (the sprint stays "fiksna cijena" — publishing a ceiling was rejected 2026-08-03).
+ *
+ * The featured card is the BLUEPRINT, not the most expensive tier: €399 is the number this
+ * site is allowed to promote, and the ladder's whole argument is that everything enters
+ * through the diagnosis.
+ *
+ * Croatian only since 2026-10-20 (/hr/pricing/): the English site has no price list and
+ * nginx sends /pricing to the English home FAQ, so there is no twin to pair with.
+ */
+import Base from "../layouts/Base.astro";
+import { callUrl } from "../config";
+import { getLang, useCopy } from "../i18n";
+import { faqNode } from "../schema";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+const p = t.pricingPage;
+
+/**
+ * The FAQ markup is built from the same array the page renders below, not a second copy of
+ * it. Google requires every question and answer to be visible on the page, and a duplicated
+ * list would drift apart the first time somebody edited only one of them.
+ */
+const schema = [faqNode(p.faq.items)];
+---
+
+<Base title={p.metaTitle} description={p.metaDescription} schema={schema} alternate={false}>
+  <main>
+    <section class="page-head pr-head">
+      <div class="wrap">
+        <h1 class="display pr-title">
+          {p.headingLead}<br /><em>{p.headingEm}</em>
+        </h1>
+        <p class="lede pr-intro">{p.intro}</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="pr-plans">
+          {
+            p.plans.map((plan, i) => (
+              <article class:list={["pr-plan", { "is-featured": i === 1 }]}>
+                {i === 1 && <span class="pr-ribbon">{p.ribbon}</span>}
+                <h2>{plan.name}</h2>
+                <div class="pr-price">
+                  <b>{plan.price}</b>
+                  <span>{plan.priceNote}</span>
+                </div>
+                <p class="pr-desc">{plan.desc}</p>
+                <ul class="pr-features">
+                  {plan.features.map((f) => (
+                    <li>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m4 12 5.5 5.5L20 7" />
+                      </svg>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <a
+                  class:list={["btn", i === 1 ? "btn-primary" : "btn-ghost", "pr-cta"]}
+                  href={callUrl(lang)}
+                  rel="noopener noreferrer"
+                  data-umami-event={`pricing-cta-${plan.name.toLowerCase().replace(/\s+/g, "-")}`}
+                >
+                  {plan.cta}
+                </a>
+                <p class="pr-foot">{plan.foot}</p>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--raised">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{p.compare.heading}</h2>
+          <span class="k">{p.compare.kicker}</span>
+        </div>
+        <div class="pr-compare-scroll">
+          <table class="pr-compare">
+            <thead>
+              <tr>
+                <th></th>
+                {p.compare.cols.map((col, i) => <th class:list={[{ "is-kyuro": i === 0 }]}>{col}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {
+                p.compare.rows.map((row) => (
+                  <tr>
+                    <th scope="row">{row.label}</th>
+                    {row.cells.map((cell, i) => (
+                      <td class:list={[{ "is-kyuro": i === 0, "is-good": cell.tone === "good", "is-bad": cell.tone === "bad" }]}>
+                        <b>{cell.text}</b>
+                        {cell.note && <span>{cell.note}</span>}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap pr-faq-wrap">
+        <div class="section-head">
+          <h2>{p.faq.heading}</h2>
+        </div>
+        {
+          p.faq.items.map((item) => (
+            <details class="pr-faq">
+              <summary>
+                {item.q}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <p>{item.a}</p>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="display">{t.home.ctaBand.title}</h2>
+        <p>{t.home.ctaBand.body}</p>
+        <a class="btn btn-primary" href={callUrl(lang)} rel="noopener noreferrer" data-umami-event="cta-call"
+          >{t.home.ctaBand.cta}</a
+        >
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .pr-head {
+    text-align: center;
+  }
+
+  /* The global rule caps `.page-head h1` at 24ch. Without an auto inline margin that
+     narrow block hugs the left edge, so the text was centred INSIDE a box that was
+     itself off to one side — which reads as a heading that missed, not a centred one. */
+  .pr-head h1 {
+    margin-inline: auto;
+  }
+
+  .pr-title {
+    font-size: clamp(2.1rem, 4.6vw, 3.4rem);
+    text-wrap: balance;
+  }
+
+  .pr-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .pr-intro {
+    margin: 1.1rem auto 0;
+  }
+
+  /* --- plan cards -------------------------------------------------------------- */
+
+  .pr-plans {
+    display: grid;
+    gap: 1.2rem;
+    align-items: stretch;
+  }
+
+  @media (min-width: 900px) {
+    .pr-plans {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .pr-plan {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-raised);
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    padding: 1.7rem 1.5rem 1.5rem;
+  }
+
+  .pr-plan.is-featured {
+    border: 2px solid var(--accent);
+    box-shadow: 0 18px 44px rgba(27, 29, 24, 0.12);
+  }
+
+  @media (min-width: 900px) {
+    /* The featured card stands proud of its neighbours, as in the reference. */
+    .pr-plan.is-featured {
+      margin-block: -0.9rem;
+      padding-block: 2.3rem 2.1rem;
+    }
+  }
+
+  .pr-ribbon {
+    position: absolute;
+    top: -0.85rem;
+    right: 1.1rem;
+    background: var(--accent);
+    color: var(--bg-raised);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+  }
+
+  .pr-plan h2 {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 640;
+    font-size: 1.2rem;
+  }
+
+  .pr-price {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    margin: 0.7rem 0 0.6rem;
+  }
+
+  .pr-price b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 1.9rem;
+    line-height: 1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pr-price span {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .pr-desc {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .pr-features {
+    list-style: none;
+    display: grid;
+    gap: 0.55rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .pr-features li {
+    display: flex;
+    gap: 0.55rem;
+    align-items: flex-start;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .pr-features svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    margin-top: 0.2rem;
+    color: #4a7256;
+    flex: 0 0 auto;
+  }
+
+  .pr-cta {
+    margin-top: auto;
+    justify-content: center;
+  }
+
+  .pr-foot {
+    margin-top: 0.7rem;
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--faint);
+  }
+
+  /* --- comparison table --------------------------------------------------------- */
+
+  .pr-compare-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pr-compare {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .pr-compare th,
+  .pr-compare td {
+    padding: 0.95rem 1rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .pr-compare thead th {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pr-compare tbody th {
+    font-weight: 600;
+    color: var(--ink);
+    width: 15%;
+  }
+
+  .pr-compare td b {
+    display: block;
+    font-weight: 600;
+  }
+
+  .pr-compare td span {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    color: var(--faint);
+  }
+
+  /* Kyuro's column carries the tint, as the reference highlights its own. */
+  .pr-compare .is-kyuro {
+    background: color-mix(in srgb, var(--accent-bright) 9%, transparent);
+  }
+
+  .pr-compare thead .is-kyuro {
+    color: var(--accent);
+  }
+
+  .pr-compare td.is-good b {
+    color: #40634b;
+  }
+
+  .pr-compare td.is-bad b {
+    color: #943d25;
+  }
+</style>

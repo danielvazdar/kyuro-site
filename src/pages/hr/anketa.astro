@@ -1,0 +1,1348 @@
+---
+/**
+ * /anketa — the discovery survey (decided 2026-08-03).
+ *
+ * The €5/day that was going to buy a brand-awareness warm-up points here instead: same spend,
+ * same account-standing benefit, but it also answers what Kyuro should sell. Croatian only —
+ * see src/survey/copy.ts.
+ *
+ * Deliberately NOT a Meta Instant Form: an instant form keeps people inside Facebook, so the
+ * pixel records nothing, and Meta silently discards edits to form content.
+ *
+ * The page is static, so it cannot mint the signed time-trap token itself — it fetches one
+ * from the API on load and echoes it back on submit. The API rejects submissions without it.
+ *
+ * Layout (rebuilt 2026-08-04, Daniel's call): one question per screen, Typeform-style —
+ * progress bar, slide transitions, Enter to advance, letter keys select options, single-choice
+ * questions auto-advance. The POST contract with the API is unchanged; every anti-bot device
+ * (honeypot, time-trap, consent-gated fbp/fbc) is carried over from the single-page version.
+ *
+ * 2026-08-10 (Daniel, from a phone on the live page): it still read as "a Kyuro page with a
+ * form on it", and each Dalje looked like a page reload. Two causes, both fixed here:
+ *   1. It shipped the whole site around it — nav, hamburger, "Dogovorite razgovor", footer.
+ *      Now `bare` (see Base.astro): logo only, no links out, no footer.
+ *   2. Steps swapped with a bare `display:none` flip plus `window.scrollTo(0)`. The outgoing
+ *      screen vanished, the page jumped, the URL bar came back — a reload in everything but
+ *      name. Steps now cross-fade: the outgoing one is taken out of flow and animated away
+ *      while the incoming one slides in, and the page never scrolls itself.
+ *
+ * 2026-08-12 (Daniel, from the first two days of ad spend): **the intro screen is gone.**
+ * 79 people reached it and 8 pressed "Krenite" — nine in ten left before performing a
+ * single meaningful action, and every one of the 0 real answers died there. A screen whose
+ * only job is to collect a commitment, offered before the visitor has been given anything
+ * to do, is the ask; no rewrite of it is worth 90%. So the funnel is now:
+ *
+ *     ad click → the same question the ad asked → tap an answer
+ *
+ * Q1 is the landing screen. It carries the eyebrow, the heading, the options, Dalje, and
+ * the reward as a footnote *below* the answers. Nothing explains Kyuro, the research, or
+ * why we are asking: none of it helps anyone make the next tap.
+ *
+ * Q1 was also the second bottleneck — 7 of those 8 starters vanished on it and 2 pressed
+ * Dalje with nothing ticked. The categories are unchanged (deliberately: change one thing
+ * per read), but the rows now have a real tick box. They never had one; selection was
+ * carried by a faint tint and a keyboard letter that does nothing on a phone.
+ *
+ * 2026-08-14 (Daniel): **the fifth screen is gone too, and for the same reason.** It asked
+ * for an e-mail address and a marketing consent, and it stood between the last question and
+ * being finished. In four days of paid traffic one real person reached it — Umami session
+ * `e638c0a2`, an Android phone that answered q3 → q4 → q5 in twelve seconds — and left on it.
+ * `POST /api/survey` has never been called by a real human. So:
+ *
+ *     ad click → the question the ad asked → three more → sent. Address asked for after.
+ *
+ * Q4 submits. The address form lives on the thank-you screen and posts separately to
+ * `POST /api/survey/contact`, which attaches it to the answer already in the journal. The
+ * asymmetry is the whole point: ignoring the ask now costs an address, where ignoring it one
+ * screen earlier cost the answer.
+ *
+ * ⚠️ The confirmed opt-in mail was the first suspect and it was NOT the mechanism — the API
+ * journals an answer before it looks at `email`, and the address was always optional. What
+ * cost us the completion was being *asked*, before the answer was safe.
+ *
+ * ⚠️ **`q5` no longer exists as a funnel step.** Anything grouping by step across 14 August
+ * is comparing two funnels — `core/app/services/report/{umami,synthesis}.py` were moved in
+ * the same commit. `anketa-done` also dropped its `email` property (an answer can no longer
+ * arrive with an address); whether one followed is now its own event, `anketa-contact`.
+ *
+ * ⛔ **PAUSED 2026-08-15 (Daniel): hidden, deliberately NOT deleted.** The Meta campaign that
+ * was this page's only traffic source is off — €34.97 and 359 link clicks bought 36 form
+ * opens, 3 ticked boxes and **zero answers from a stranger**. The rebuilt stepped form got
+ * ~26 clicks before the stop, so it was never given a fair read; that is why the page stays.
+ *
+ * Hidden means: `noindex` here, excluded from the sitemap (astro.config.mjs `filter`). It is
+ * still built, still served at /anketa, and `POST /api/survey` still accepts answers — so it
+ * can be reopened by deleting two lines and re-enabling an ad set, with nothing to rebuild.
+ * ★ Nothing on the site ever *linked* here (checked: every other mention of /anketa in src/
+ * is a comment), so there was no navigation to remove — the ads were the whole funnel.
+ */
+import Base from "../../layouts/Base.astro";
+import { FUNNEL_API } from "../../config";
+import { path } from "../../i18n";
+import {
+  MANUAL_WORK,
+  HOURS_PER_WEEK,
+  INDUSTRY,
+  MIN_DESCRIPTION_CHARS,
+  SURVEY_COPY as c,
+} from "../../survey/copy";
+
+const key = (i: number) => String.fromCharCode(65 + i);
+---
+
+<Base title={c.metaTitle} description={c.metaDescription} alternate={false} bare noindex>
+  <main>
+    <section class="sv-shell">
+      <div class="sv-progress" id="sv-progress" hidden>
+        <div
+          class="sv-track"
+          role="progressbar"
+          id="sv-bar"
+          aria-valuemin="1"
+          aria-valuemax="4"
+        >
+          <div class="sv-fill" id="sv-fill"></div>
+        </div>
+        <span class="sv-count mono" id="sv-count"></span>
+      </div>
+
+      <div class="wrap sv-stage">
+        <button type="button" class="sv-backbtn mono" id="sv-back" hidden>
+          ← {c.back}
+        </button>
+
+        <form id="survey-form" novalidate>
+          {/* ── Q1: manual work (multi-select) — AND the landing screen ─────────
+              There is no intro step. The visitor's first screen is the first question,
+              carrying only the eyebrow and the heading the ad already asked. No "1 →"
+              number here: a numbered question implies four more before anyone has done
+              anything, which is the commitment this rebuild exists to remove. The other
+              screens keep their numbers, and the progress bar appears from Q2 on. */}
+          <div class="sv-step active" data-step="q1" data-options="multi" tabindex="-1">
+            <fieldset>
+              <legend>
+                <span class="eyebrow">{c.eyebrow}</span>
+                <h1 class="display sv-title">{c.heading}</h1>
+              </legend>
+              <p class="sv-qhint">{c.q1Hint}</p>
+              <div class="sv-options sv-options-2col">
+                {
+                  MANUAL_WORK.map((o, i) => (
+                    <label class="sv-opt">
+                      <input type="checkbox" name="manual_work" value={o.value} />
+                      <span class="sv-box" aria-hidden="true" />
+                      <span class="sv-key mono" aria-hidden="true">
+                        {key(i)}
+                      </span>
+                      <span class="sv-opt-label">{o.label}</span>
+                    </label>
+                  ))
+                }
+              </div>
+            </fieldset>
+            <div class="sv-nav">
+              <button type="button" class="btn btn-primary sv-next">{c.next}</button>
+              <span class="sv-hint mono">{c.enterHint}</span>
+            </div>
+          </div>
+
+          {/* ── Q2: the open box (the effort filter) ──────────────────── */}
+          <div class="sv-step" data-step="q2" tabindex="-1">
+            <label for="description">
+              <span class="sv-qnum mono">2 →</span>
+              <span class="sv-question">{c.q2}</span>
+            </label>
+            <p class="sv-qhint">{c.q2Hint}</p>
+            <textarea
+              id="description"
+              name="description"
+              rows="4"
+              minlength={MIN_DESCRIPTION_CHARS}
+              placeholder={c.q2Placeholder}
+              required></textarea>
+            <div class="sv-nav">
+              <button type="button" class="btn btn-primary sv-next">{c.next}</button>
+              <span class="sv-hint mono">{c.newlineHint}</span>
+            </div>
+          </div>
+
+          {/* ── Q3: hours per week (single, auto-advances) ────────────── */}
+          <div class="sv-step" data-step="q3" data-options="single" tabindex="-1">
+            <fieldset>
+              <legend>
+                <span class="sv-qnum mono">3 →</span>
+                <span class="sv-question">{c.q3}</span>
+              </legend>
+              <div class="sv-options">
+                {
+                  HOURS_PER_WEEK.map((o, i) => (
+                    <label class="sv-opt">
+                      <input type="radio" name="hours_per_week" value={o.value} />
+                      <span class="sv-box" aria-hidden="true" />
+                      <span class="sv-key mono" aria-hidden="true">
+                        {key(i)}
+                      </span>
+                      <span class="sv-opt-label">{o.label}</span>
+                    </label>
+                  ))
+                }
+              </div>
+            </fieldset>
+            <div class="sv-nav">
+              <button type="button" class="btn btn-primary sv-next">{c.next}</button>
+              <span class="sv-hint mono">{c.enterHint}</span>
+            </div>
+          </div>
+
+          {/* ── Q4: industry (single, auto-advances unless "ostalo") ──── */}
+          <div class="sv-step" data-step="q4" data-options="single" tabindex="-1">
+            <fieldset>
+              <legend>
+                <span class="sv-qnum mono">4 →</span>
+                <span class="sv-question">{c.q4}</span>
+              </legend>
+              <div class="sv-options sv-options-2col">
+                {
+                  INDUSTRY.map((o, i) => (
+                    <label class="sv-opt">
+                      <input type="radio" name="industry" value={o.value} />
+                      <span class="sv-box" aria-hidden="true" />
+                      <span class="sv-key mono" aria-hidden="true">
+                        {key(i)}
+                      </span>
+                      <span class="sv-opt-label">{o.label}</span>
+                    </label>
+                  ))
+                }
+              </div>
+              <input
+                type="text"
+                id="industry_other"
+                name="industry_other"
+                class="sv-other"
+                placeholder={c.q4OtherLabel}
+                maxlength="120"
+                hidden
+              />
+            </fieldset>
+            {/* ⛔ THE LAST SCREEN. Q4 sends the survey — there is no fifth screen and no
+                separate submit button. `#survey-submit` is this button, so the script can put
+                it into its "Šaljem…" state; it stays type="button" because the click handler
+                calls form.requestSubmit() after validating, and a native submit would fire a
+                second time. No data-umami-event on it either: a click is not an outcome, and
+                a refused submission used to count as a completed one. See anketa-done. */}
+            <div class="sv-nav">
+              <button type="button" class="btn btn-primary sv-next" id="survey-submit">
+                {c.submit}
+              </button>
+              <span class="sv-hint mono">{c.enterHint}</span>
+            </div>
+          </div>
+
+          {/* Must stay empty — a real browser never fills it. Hidden from assistive tech too,
+              so a screen-reader user is never asked to fill a trap. */}
+          <div class="sv-hp" aria-hidden="true">
+            <label for="company_website">Web stranica</label>
+            <input type="text" id="company_website" name="honeypot" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <p class="sv-error" id="survey-error" role="alert" hidden></p>
+        </form>
+
+        {/* ── the thank-you screen, and the address ask that now lives on it ──────────
+            The answer is already in the journal by the time any of this is on screen. That
+            is the whole point of the 2026-08-14 change: the most an ignored ask can cost
+            here is an address, where the same ask one screen earlier could cost the answer. */}
+        <div id="survey-thanks" class="sv-step" hidden>
+          <h2 class="display sv-title">{c.thanksHeading}</h2>
+          <p class="lede sv-intro">{c.thanksBody}</p>
+
+          <form id="contact-form" novalidate>
+            <label for="email">
+              <span class="sv-question">{c.contactHeading}</span>
+            </label>
+            <p class="sv-qhint">{c.contactHint}</p>
+            <input type="email" id="email" name="email" autocomplete="email" maxlength="254" />
+            {/* The tick box matters most here: this row is a GDPR consent, and it once had no
+                visible control at all — only the row's background tint told anyone whether
+                they had agreed to be emailed. */}
+            <label class="sv-opt sv-consent">
+              <input type="checkbox" name="marketing_consent" />
+              <span class="sv-box" aria-hidden="true" />
+              <span class="sv-opt-label">{c.consentLabel}</span>
+            </label>
+            <p class="sv-privacy">
+              {c.privacyNote} <a href={path("/privacy", "hr")}>{c.privacyLinkText}</a>.
+            </p>
+            <div class="sv-nav">
+              <button class="btn btn-primary" type="submit" id="contact-submit">
+                {c.contactSubmit}
+              </button>
+            </div>
+            {/* Its own error line. Sharing the survey's would print a failure to send an
+                address underneath a heading that says the answer was received. */}
+            <p class="sv-error" id="contact-error" role="alert" hidden></p>
+
+            {/* Must stay empty; a real browser never fills it. Its own field rather than the
+                survey's — that one lives in a form this one is not part of, so `form.honeypot`
+                would be undefined here and the trap would silently always read as clean. */}
+            <div class="sv-hp" aria-hidden="true">
+              <label for="contact_website">Web stranica</label>
+              <input
+                type="text"
+                id="contact_website"
+                name="honeypot"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+          </form>
+
+          <p class="lede sv-intro" id="contact-thanks" hidden>{c.contactThanks}</p>
+
+          <a class="btn btn-ghost" href={path("/", "hr")}>{c.thanksBack}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script
+  is:inline
+  define:vars={{
+    API: FUNNEL_API,
+    MIN: MIN_DESCRIPTION_CHARS,
+    TXT: {
+      submit: c.submit,
+      submitting: c.submitting,
+      generic: c.errorGeneric,
+      noSelection: c.errorNoSelection,
+      noChoice: c.errorNoChoice,
+      badEmail: c.errorEmail,
+      noConsent: c.errorNoConsent,
+      shortDescription: c.errorShortDescription,
+      progressOf: c.progressOf,
+      contactSubmit: c.contactSubmit,
+      contactSubmitting: c.contactSubmitting,
+    },
+  }}
+>
+  (function () {
+    var form = document.getElementById("survey-form");
+    var thanks = document.getElementById("survey-thanks");
+    var errorBox = document.getElementById("survey-error");
+    var submit = document.getElementById("survey-submit");
+    var backBtn = document.getElementById("sv-back");
+    var progress = document.getElementById("sv-progress");
+    var bar = document.getElementById("sv-bar");
+    var fill = document.getElementById("sv-fill");
+    var count = document.getElementById("sv-count");
+    var industryOther = document.getElementById("industry_other");
+    var contactForm = document.getElementById("contact-form");
+    var contactEmail = document.getElementById("email");
+    var contactSubmit = document.getElementById("contact-submit");
+    var contactError = document.getElementById("contact-error");
+    var contactThanks = document.getElementById("contact-thanks");
+
+    // Set when the API accepts the answer, and the reason the thank-you screen can attach an
+    // address at all: it is the browser's SurveyCompleted id, echoed back so Meta collapses
+    // the two server events onto one completion.
+    var doneEventId = null;
+
+    var steps = Array.prototype.slice.call(form.querySelectorAll(".sv-step"));
+    // Every step IS a question since the intro screen was deleted (2026-08-12). This was
+    // `steps.length - 1` while an intro existed; reintroducing one means changing this
+    // back, or the progress bar quietly counts one screen too few.
+    var QUESTIONS = steps.length;
+    var current = 0;
+    var autoTimer = null;
+
+    // ── funnel tracking ──────────────────────────────────────────────────
+    // Added 2026-08-10. Until now the survey reported one thing — "submitted" — so a
+    // collapse in completions could not be told apart from a collapse in interest, and
+    // there was no way to see WHICH screen people leave on. Now every screen reports the
+    // first time it is reached, so the drop-off is a subtraction.
+    //
+    // ⚠️ **The funnel changed shape on 2026-08-12** when the intro screen was deleted, so
+    // any query that spans that date is comparing two different funnels:
+    //   · `step:"intro"` stops existing. Landing on the page IS reaching q1 now, so the
+    //     old `intro → q1` step is gone rather than improved, and a chart that plots
+    //     "reached q1" across the change will show a jump that is pure renaming.
+    //   · `n` shifts down by one at every screen (q1 was n:1, it is now n:0). Group by
+    //     `step`, never by `n`, when reading across 12 August.
+    // The honest before/after is: page views → anketa-select(q1) → anketa-step(q2) → done.
+    //
+    // Step ids only. Nothing a respondent types is ever put in an event: the open box is
+    // the one place they describe their own business, and it does not belong in analytics.
+    //
+    // ⚠️ **PAGE VIEWS ARE THE DENOMINATOR, NOT `anketa-step:q1`.** Since the intro screen
+    // went, landing on the page IS reaching q1, so the two count the same thing — and on
+    // 2026-08-13 they disagreed: 89 page views against 74 q1 events for the same window,
+    // with the API log proving at least 11 of the missing ones had run this very script
+    // (they fetched a form token). The q1 event is the lossy copy of a number Umami already
+    // records reliably by itself. Read the funnel as:
+    //   page views → anketa-select(q1) → anketa-step(q2) → anketa-done.
+    //
+    // Umami is loaded `defer`, so it may not exist yet while this inline script runs.
+    // Events fired before it arrives are queued rather than dropped — the q1 event fires
+    // at load and would otherwise be the one event guaranteed to go missing.
+    var pending = [];
+    var drainTimer = null;
+
+    function drainEvents() {
+      if (!window.umami || typeof window.umami.track !== "function") return;
+      var queued = pending;
+      pending = [];
+      queued.forEach(function (event) {
+        try {
+          window.umami.track(event.name, event.data);
+        } catch (err) {
+          /* Analytics must never be able to break the survey. */
+        }
+      });
+      if (drainTimer) {
+        clearInterval(drainTimer);
+        drainTimer = null;
+      }
+    }
+
+    // `load` alone is not enough. It waits for every image and font, so on a phone it can
+    // be seconds after the analytics script is ready — and if the visitor leaves first, or
+    // the script arrives after `load` has already passed, the queue is never looked at
+    // again and the event is lost silently. Poll instead, and give up rather than spin
+    // forever on a visitor whose blocker means the script is never coming.
+    //
+    // ⚠️ `navigator.sendBeacon` is NOT an option here, tested against the live collector on
+    // 2026-08-13: application/json forces a CORS preflight a beacon cannot perform, and
+    // text/plain is refused. Neither content type ever reached the database.
+    window.addEventListener("load", drainEvents);
+    document.addEventListener("visibilitychange", drainEvents);
+
+    function track(name, data) {
+      pending.push({ name: name, data: data });
+      drainEvents();
+      if (pending.length && !drainTimer) {
+        var attempts = 0;
+        drainTimer = setInterval(function () {
+          attempts += 1;
+          if (attempts > 50) {
+            clearInterval(drainTimer);
+            drainTimer = null;
+            return;
+          }
+          drainEvents();
+        }, 200);
+      }
+    }
+
+    // Reached-screen events are deduplicated: going Natrag and forward again is one
+    // respondent looking around, not two of them getting that far.
+    var reached = {};
+    var blocked = {};
+    var selected = {};
+
+    function trackReached(index) {
+      var step = steps[index].dataset.step;
+      if (reached[step]) return;
+      reached[step] = true;
+      track("anketa-step", { step: step, n: index });
+    }
+
+    // Reaching a screen and *doing something on it* are different, and on the landing
+    // screen that difference is the whole measurement: "reached q1" is now just a page
+    // view, so without this the first real act a visitor performs is invisible until
+    // they press Dalje. Fires once per screen, on the first option they tick.
+    function trackSelected(index) {
+      var step = steps[index].dataset.step;
+      if (selected[step]) return;
+      selected[step] = true;
+      track("anketa-select", { step: step });
+    }
+
+    // Without this, "pritisnite Enter" is a lie on the first screen — the keydown
+    // listener sits on the form, so focus has to start inside it.
+    steps[0].focus({ preventScroll: true });
+    trackReached(0);
+
+    // The time-trap token. Fetched on load; without it every submit is refused by design.
+    var tsToken = null;
+    fetch(API + "/api/form-token")
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (d) {
+        if (d && d.ts_token) tsToken = d.ts_token;
+      })
+      .catch(function () {
+        /* Surfaced on submit instead — an error before anyone has typed is just noise. */
+      });
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.hidden = false;
+    }
+
+    // ── step engine ──────────────────────────────────────────────────────
+
+    function validate(index) {
+      var name = steps[index].dataset.step;
+      if (name === "q1") {
+        if (!form.querySelector('input[name="manual_work"]:checked')) return TXT.noSelection;
+      } else if (name === "q2") {
+        if (form.description.value.trim().length < MIN) return TXT.shortDescription;
+      } else if (name === "q3") {
+        if (!form.hours_per_week.value) return TXT.noChoice;
+      } else if (name === "q4") {
+        if (!form.industry.value) return TXT.noChoice;
+      }
+      return null;
+    }
+
+    // How long the outgoing screen is kept on stage. Must stay in step with the
+    // `sv-out` animation in the stylesheet below — if this is the shorter of the two the
+    // outgoing screen is yanked off mid-fade, which is exactly the blink both are here
+    // to avoid.
+    var LEAVE_MS = 300;
+    var leaveTimer = null;
+
+    function clearLeaving() {
+      if (leaveTimer) {
+        clearTimeout(leaveTimer);
+        leaveTimer = null;
+      }
+      Array.prototype.forEach.call(form.querySelectorAll(".sv-leaving"), function (el) {
+        el.classList.remove("sv-leaving", "active");
+      });
+    }
+
+    function goTo(index, dir) {
+      if (index < 0 || index >= steps.length) return;
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+      errorBox.hidden = true;
+
+      // The screen being left animates out instead of blinking off. It is taken out of
+      // flow first (see .sv-leaving) so the stage adopts the incoming screen's height
+      // immediately — otherwise the two overlap and the box visibly resizes twice.
+      clearLeaving();
+      var leaving = steps[current];
+      if (leaving !== steps[index]) {
+        leaving.dataset.dir = dir;
+        leaving.classList.add("sv-leaving");
+        leaveTimer = setTimeout(function () {
+          leaveTimer = null;
+          leaving.classList.remove("sv-leaving", "active");
+        }, LEAVE_MS);
+      }
+
+      current = index;
+      trackReached(current);
+      var step = steps[current];
+      step.dataset.dir = dir;
+      // Restarts the entry animation even when the class was present a moment ago.
+      void step.offsetWidth;
+      step.classList.add("active");
+
+      // Both stay off on the landing screen. There is nothing to go back to, and "1 / 5"
+      // is a commitment ("four more after this") shown to someone who has not yet done
+      // anything — the same ask the deleted intro screen was making. From Q2 on the
+      // visitor has already answered, and the bar reads as progress instead.
+      backBtn.hidden = current === 0;
+      progress.hidden = current === 0;
+      if (current > 0) {
+        // The fill shows questions *answered*, the count shows the question *on screen* —
+        // hence current vs current + 1. Both shifted by one when the intro was deleted.
+        fill.style.width = (current / QUESTIONS) * 100 + "%";
+        count.textContent = current + 1 + " / " + QUESTIONS;
+        bar.setAttribute("aria-valuenow", String(current + 1));
+        bar.setAttribute(
+          "aria-label",
+          TXT.progressOf.replace("{n}", String(current + 1)).replace("{total}", String(QUESTIONS))
+        );
+      }
+
+      var field = step.querySelector("textarea, input[type='email']");
+      (field || step).focus({ preventScroll: true });
+
+      // Only ever undoes a scroll the respondent actually made. The old unconditional
+      // scrollTo fired on every step, and on a phone that snap — plus the in-app browser's
+      // URL bar sliding back — was the single biggest reason this read as a page reload.
+      if (window.scrollY > 0) window.scrollTo(0, 0);
+    }
+
+    function next() {
+      var problem = validate(current);
+      if (problem) {
+        // Reaching a screen and being refused by it are different failures, and only the
+        // second one is our fault. Each screen has exactly one rule, so the step id is the
+        // reason — which also keeps the respondent's own words out of the event.
+        // Deduplicated like `reached`, so blocked ÷ reached reads as a share of people.
+        var step = steps[current].dataset.step;
+        if (!blocked[step]) {
+          blocked[step] = true;
+          track("anketa-blocked", { step: step });
+        }
+        return showError(problem);
+      }
+      if (current === steps.length - 1) {
+        form.requestSubmit();
+        return;
+      }
+      goTo(current + 1, "fwd");
+    }
+
+    backBtn.addEventListener("click", function () {
+      goTo(current - 1, "back");
+    });
+    Array.prototype.forEach.call(form.querySelectorAll(".sv-next"), function (btn) {
+      btn.addEventListener("click", next);
+    });
+
+    // ── keyboard: Enter advances, letters pick options ───────────────────
+
+    form.addEventListener("keydown", function (event) {
+      var tag = event.target.tagName;
+      if (event.key === "Enter") {
+        // Shift+Enter keeps its meaning in the open box: a line break.
+        if (tag === "TEXTAREA" && event.shiftKey) return;
+        event.preventDefault();
+        next();
+        return;
+      }
+      // A–L toggles/selects options, but never while someone is typing in a field.
+      if (tag === "INPUT" && event.target.type === "text") return;
+      if (tag === "TEXTAREA" || (tag === "INPUT" && event.target.type === "email")) return;
+      var mode = steps[current].dataset.options;
+      if (!mode || event.altKey || event.ctrlKey || event.metaKey) return;
+      var i = event.key.length === 1 ? event.key.toUpperCase().charCodeAt(0) - 65 : -1;
+      var options = steps[current].querySelectorAll(".sv-options input");
+      if (i < 0 || i >= options.length) return;
+      event.preventDefault();
+      var input = options[i];
+      input.checked = mode === "multi" ? !input.checked : true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    // Any option on any screen: report the first pick, and clear a standing error the
+    // moment the respondent fixes it. Delegated rather than bound per input, so the
+    // "Označite barem jednu stavku" message cannot outlive the tick that answers it —
+    // which is what an error still sitting there after you comply looks like: a bug.
+    form.addEventListener("change", function (event) {
+      if (!event.target.closest || !event.target.closest(".sv-options")) return;
+      errorBox.hidden = true;
+      trackSelected(current);
+    });
+
+    // Single-choice questions advance on their own — except "ostalo", which needs its
+    // text box first.
+    Array.prototype.forEach.call(
+      form.querySelectorAll('input[name="hours_per_week"], input[name="industry"]'),
+      function (input) {
+        input.addEventListener("change", function () {
+          errorBox.hidden = true;
+          if (input.name === "industry") {
+            var isOther = form.industry.value === "ostalo";
+            industryOther.hidden = !isOther;
+            if (!isOther) industryOther.value = "";
+            if (isOther) {
+              if (autoTimer) clearTimeout(autoTimer);
+              industryOther.focus();
+              return;
+            }
+          }
+          if (autoTimer) clearTimeout(autoTimer);
+          // The pause between picking an answer and the screen leaving. 350ms was the
+          // harshest moment on the page: now that a tick actually appears, the screen was
+          // being pulled away while that tick was still fading in, so the last thing you
+          // saw of your own answer was it half-drawn. Long enough to watch it land.
+          autoTimer = setTimeout(function () {
+            autoTimer = null;
+            next();
+          }, 500);
+        });
+      }
+    );
+
+    // ── submit (unchanged contract with POST /api/survey) ────────────────
+
+    function consentGranted() {
+      return /(?:^|;\s*)kyuro_consent=granted/.test(document.cookie);
+    }
+
+    function cookieValue(name) {
+      var m = document.cookie.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]*)"));
+      return m ? decodeURIComponent(m[1]) : null;
+    }
+
+    function utmParams() {
+      var q = new URLSearchParams(window.location.search);
+      var out = {};
+      ["source", "medium", "campaign", "content"].forEach(function (k) {
+        var v = q.get("utm_" + k);
+        if (v) out["utm_" + k] = v.slice(0, 160);
+      });
+      return out;
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      errorBox.hidden = true;
+
+      var checked = Array.prototype.slice
+        .call(form.querySelectorAll('input[name="manual_work"]:checked'))
+        .map(function (el) {
+          return el.value;
+        });
+      if (checked.length === 0) return showError(TXT.noSelection);
+
+      var description = form.description.value.trim();
+      if (description.length < MIN) return showError(TXT.shortDescription);
+      if (!form.hours_per_week.value || !form.industry.value) return showError(TXT.noChoice);
+
+      // Nobody reaches this screen without a token unless /api/form-token failed on load.
+      // Worth its own event: a respondent who filled everything in and was still refused
+      // is a lost answer we caused, and it is invisible in the step funnel.
+      if (!tsToken) {
+        track("anketa-failed", { reason: "no-token" });
+        return showError(TXT.generic);
+      }
+
+      var pixelConsent = consentGranted();
+      var body = Object.assign(
+        {
+          manual_work: checked,
+          description: description,
+          hours_per_week: form.hours_per_week.value,
+          industry: form.industry.value,
+          // Always false at submit: since 2026-08-14 there is nowhere on the survey itself
+          // to consent to anything, and the answer must not wait for a decision about mail.
+          // The address and its consent arrive later, at POST /api/survey/contact.
+          marketing_consent: false,
+          pixel_consent: pixelConsent,
+          event_id:
+            window.crypto && window.crypto.randomUUID
+              ? window.crypto.randomUUID()
+              : String(Date.now()) + Math.random().toString(16).slice(2),
+          ts_token: tsToken,
+          honeypot: form.honeypot.value,
+        },
+        utmParams()
+      );
+
+      if (form.industry.value === "ostalo" && industryOther.value.trim()) {
+        body.industry_other = industryOther.value.trim();
+      }
+
+      // Only sent with consent — the API refuses to store them otherwise, but there is no
+      // reason to put them on the wire in the first place.
+      if (pixelConsent) {
+        var fbp = cookieValue("_fbp");
+        var fbc = cookieValue("_fbc");
+        if (fbp) body.fbp = fbp;
+        if (fbc) body.fbc = fbc;
+      }
+
+      submit.disabled = true;
+      submit.textContent = TXT.submitting;
+
+      fetch(API + "/api/survey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+        .then(function (response) {
+          return response.json().then(function (data) {
+            return { ok: response.ok, data: data };
+          });
+        })
+        .then(function (result) {
+          if (!result.ok) throw new Error((result.data && result.data.detail) || TXT.generic);
+          fill.style.width = "100%";
+          count.textContent = QUESTIONS + " / " + QUESTIONS;
+          form.hidden = true;
+          backBtn.hidden = true;
+          thanks.hidden = false;
+          thanks.classList.add("active");
+          contactEmail.focus({ preventScroll: true });
+          // The id the API received, so the contact call can reuse it and Meta folds the two
+          // server events onto the one completion instead of counting it twice.
+          doneEventId = body.event_id;
+          // Only after the API has accepted it. ⚠️ It no longer carries `email` — an answer
+          // cannot arrive with an address any more, so the property would have been "no" on
+          // every event forever. Whether an address followed is its own event, `anketa-contact`,
+          // and the funnel now reads:
+          //   page views → anketa-select(q1) → anketa-step(q2) → anketa-done → anketa-contact
+          track("anketa-done", {});
+          // eventID must be the same id the API received — the backend sends a server-side
+          // twin of this event and Meta dedups the pair on (name, eventID).
+          if (window.fbq)
+            window.fbq("trackCustom", "SurveyCompleted", {}, { eventID: body.event_id });
+        })
+        .catch(function (err) {
+          // Someone who answered everything and then hit a wall. Without this they are
+          // indistinguishable from someone who reached the last screen and wandered off.
+          track("anketa-failed", { reason: "api" });
+          showError(err.message || TXT.generic);
+          submit.disabled = false;
+          submit.textContent = TXT.submit;
+        });
+    });
+
+    // ── the address, offered after the answer is already stored ──────────────────
+    //
+    // This runs on the thank-you screen, so every failure below costs an address and nothing
+    // else. That asymmetry is the entire reason the fifth screen was deleted: the same form,
+    // one screen earlier, could cost the answer — and for the only person who ever reached
+    // it, it did.
+    contactForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      contactError.hidden = true;
+
+      var email = contactEmail.value.trim();
+      if (!email || !contactEmail.checkValidity()) {
+        contactError.textContent = TXT.badEmail;
+        contactError.hidden = false;
+        return;
+      }
+      // Required, not merely recorded — the API refuses the same way. Sending the results is
+      // the only thing this address is for, so one without the tick is a retention duty with
+      // nothing on the other side of it.
+      if (!contactForm.marketing_consent.checked) {
+        contactError.textContent = TXT.noConsent;
+        contactError.hidden = false;
+        return;
+      }
+      // Cannot happen from the UI — this form is only ever visible after the API accepted the
+      // answer — but a missing token here would post an address that can never be attached.
+      if (!tsToken || !doneEventId) {
+        contactError.textContent = TXT.generic;
+        contactError.hidden = false;
+        return;
+      }
+
+      contactSubmit.disabled = true;
+      contactSubmit.textContent = TXT.contactSubmitting;
+
+      fetch(API + "/api/survey/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email,
+          marketing_consent: true,
+          ts_token: tsToken,
+          event_id: doneEventId,
+          honeypot: contactForm.honeypot.value,
+        }),
+      })
+        .then(function (response) {
+          return response.json().then(function (data) {
+            return { ok: response.ok, data: data };
+          });
+        })
+        .then(function (result) {
+          if (!result.ok) throw new Error((result.data && result.data.detail) || TXT.generic);
+          contactForm.hidden = true;
+          contactThanks.hidden = false;
+          track("anketa-contact", {});
+        })
+        .catch(function (err) {
+          track("anketa-contact-failed", {});
+          contactError.textContent = err.message || TXT.generic;
+          contactError.hidden = false;
+          contactSubmit.disabled = false;
+          contactSubmit.textContent = TXT.contactSubmit;
+        });
+    });
+  })();
+</script>
+
+<style>
+  /* ── shell: the survey owns the viewport, Typeform-style ─────────────── */
+  .sv-shell {
+    display: flex;
+    flex-direction: column;
+    /* Minus the bare logo bar, and minus the consent banner while it is showing —
+       the survey centres its content in this box, so if the box still counted
+       the banner's strip the "Započnite" button got centred underneath it.
+       `--consent-h` is 0 unless the banner is actually up. */
+    min-height: calc(100svh - var(--bare-nav-h, 3.25rem) - var(--consent-h, 0px));
+  }
+  .sv-stage {
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: clamp(2rem, 6vh, 4rem);
+    position: relative;
+  }
+
+  /* Short phones (iPhone SE and friends) have no room to spare: the intro screen
+     plus the consent banner together overflow the fold, which put "Započnite"
+     underneath the banner. Give the breathing room back — it is the cheapest
+     30px on the page and only applies where the screen is actually short. */
+  @media (max-height: 700px) {
+    .sv-stage {
+      padding-block: 0.75rem;
+    }
+  }
+
+  /* ── progress ────────────────────────────────────────────────────────── */
+  /* Explicit display beats the hidden attribute, so restate it. */
+  .sv-progress[hidden] {
+    display: none;
+  }
+  .sv-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem var(--gutter) 0;
+    max-width: 46rem;
+    margin-inline: auto;
+    width: 100%;
+  }
+  .sv-track {
+    flex: 1;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--line-soft);
+    overflow: hidden;
+  }
+  .sv-fill {
+    height: 100%;
+    width: 0;
+    background: var(--accent-bright);
+    border-radius: inherit;
+    /* Slightly longer than the screen change, so the bar is still visibly moving once the
+       new question has settled — the movement is what says "you advanced". */
+    transition: width 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sv-count {
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* ── steps + transitions ─────────────────────────────────────────────── */
+  /* The stage the outgoing screen is pinned to while it animates away. */
+  #survey-form {
+    position: relative;
+  }
+  .sv-step {
+    display: none;
+    outline: none;
+  }
+  /* Durations raised 2026-08-12 (Daniel, watching it): 420/220 read as a cut rather than
+     a move — the next screen was simply *there*, which is the "did the page reload?"
+     feeling this animation exists to prevent. The easing is unchanged; it is the travel
+     time that was short. Keep sv-out and LEAVE_MS in the script identical. */
+  .sv-step.active {
+    display: block;
+    animation: sv-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .sv-step.active[data-dir="back"] {
+    animation-name: sv-in-back;
+  }
+
+  /* Out of flow, so the form is already the incoming screen's height while this one
+     fades past it. Without that the two screens stack and the whole box jumps. */
+  .sv-step.sv-leaving {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    animation: sv-out 300ms ease-in both;
+  }
+  .sv-step.sv-leaving[data-dir="back"] {
+    animation-name: sv-out-back;
+  }
+
+  @keyframes sv-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes sv-in-back {
+    from {
+      opacity: 0;
+      transform: translateY(-28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes sv-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-22px);
+    }
+  }
+  @keyframes sv-out-back {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sv-step.active,
+    .sv-step.sv-leaving {
+      animation: none;
+    }
+    /* Nothing to see, so do not leave it on stage soaking up the timeout. */
+    .sv-step.sv-leaving {
+      opacity: 0;
+    }
+    .sv-fill {
+      transition: none;
+    }
+  }
+
+  /* ── question typography ─────────────────────────────────────────────── */
+  .sv-step fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .sv-step legend {
+    padding: 0;
+    /* A legend shrink-to-fits in some engines, which would wrap the landing screen's h1
+       to the width of its longest word. It is a block heading here, not a caption. */
+    display: block;
+    width: 100%;
+  }
+  .sv-title {
+    margin: 0.6rem 0 0.9rem;
+  }
+  .sv-intro {
+    margin-bottom: 2rem;
+  }
+  .sv-qnum {
+    display: block;
+    color: var(--accent);
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+  }
+  .sv-question {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.35rem, 3.2vw, 1.75rem);
+    line-height: 1.25;
+    margin-bottom: 0.4rem;
+  }
+  .sv-qhint {
+    margin: 0 0 1.4rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  /* ── option cards ────────────────────────────────────────────────────── */
+  .sv-options {
+    display: grid;
+    gap: 0.55rem;
+    margin-bottom: 0.5rem;
+  }
+  .sv-options-2col {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  }
+  .sv-opt {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-raised);
+    line-height: 1.35;
+    cursor: pointer;
+    /* A row is a button, so a tap must not select its text or flash the OS grey box. */
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    transition:
+      border-color 200ms ease,
+      background 200ms ease,
+      box-shadow 200ms ease,
+      transform 200ms ease;
+  }
+  .sv-opt-label {
+    flex: 1;
+  }
+  /* Guarded: on a touch screen an unguarded :hover sticks to the last row tapped, so the
+     row someone has moved on from goes on looking like the live one. */
+  @media (hover: hover) {
+    .sv-opt:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+  }
+  .sv-opt:active {
+    transform: scale(0.995);
+  }
+  .sv-opt input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ── the tick box ─────────────────────────────────────────────────────
+     There was no visible control here until 2026-08-12. The real input is off-screen, so
+     "you have picked this" was carried by a faint background tint plus the keyboard
+     letter changing colour — and the letter means nothing on a phone. Two of the eight
+     people who ever started this survey pressed Dalje with nothing selected. */
+  .sv-box {
+    flex: 0 0 auto;
+    position: relative;
+    width: 1.4rem;
+    height: 1.4rem;
+    border: 2px solid var(--line);
+    border-radius: 5px;
+    background: var(--bg);
+    transition: inherit;
+  }
+  /* Round for radios, square for checkboxes: the shape is the promise about how many
+     answers are allowed, and it has to be made before the first tap, not after it. */
+  .sv-opt:has(input[type="radio"]) .sv-box {
+    border-radius: 50%;
+  }
+  /* Drawn, not a shipped glyph, so it inherits the palette and needs no font. */
+  .sv-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 0.4rem;
+    height: 0.7rem;
+    border: solid var(--ink);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-8%, -16%);
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+  .sv-opt:has(input[type="radio"]) .sv-box::after {
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    transform: none;
+  }
+  .sv-opt:has(input:checked) .sv-box {
+    border-color: var(--accent-bright);
+    background: var(--accent-bright);
+  }
+  .sv-opt:has(input:checked) .sv-box::after {
+    opacity: 1;
+  }
+  .sv-key {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.55rem;
+    height: 1.55rem;
+    padding-inline: 0.3rem;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: var(--bg);
+    transition: inherit;
+  }
+  .sv-opt:has(input:checked) {
+    border-color: var(--accent);
+    /* A second pixel of border without the reflow a 2px border would cause: every row
+       in the grid would shift as you ticked things. */
+    box-shadow: inset 0 0 0 1px var(--accent);
+    background: color-mix(in srgb, var(--accent-bright) 18%, var(--bg-raised));
+  }
+  .sv-opt:has(input:checked) .sv-opt-label {
+    font-weight: 500;
+  }
+  .sv-opt:has(input:checked) .sv-key {
+    background: var(--accent-bright);
+    border-color: var(--accent-bright);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .sv-opt:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @media (pointer: coarse) {
+    /* The letter badges are a keyboard affordance. On a phone they do nothing, and they
+       sat exactly where a checkbox belongs — competing with the control that does. */
+    .sv-key {
+      display: none;
+    }
+    /* A thumb, not a cursor — but measured against the screen it has to fit on.
+       0.95rem/3rem (2026-08-12, first pass) added ~240px across twelve options and helped push
+       the whole first screen to 1321px on a 320×694 phone, which is every device in the traffic.
+       These values are the smallest that still clear the 44px minimum tap target. */
+    .sv-opt {
+      padding: 0.6rem 0.8rem;
+      min-height: 2.75rem;
+    }
+    .sv-options {
+      gap: 0.35rem;
+    }
+    .sv-qhint {
+      margin-bottom: 0.6rem;
+    }
+    .sv-title {
+      margin: 0.2rem 0 0.4rem;
+    }
+
+    /* ── the 2026-08-13 budget ──────────────────────────────────────────────────
+       Everything below buys vertical room, and the amount needed was measured rather
+       than judged: with six answers and the smaller consent banner, the question ran
+       664px down a 360×800 phone while only 640px was free above the banner, so the
+       last two answers sat under the pinned Dalje bar. Visible, and dead to a tap —
+       the same defect as 12 August, one row higher up.
+
+       ⚠️ Re-measure with deploy/smoke-mobile.py after touching ANY of these. The
+       failure is silent: the rows still render, they just stop responding. */
+    .sv-stage {
+      /* 6vh of padding top and bottom is ~96px of a phone screen spent on air, and
+         this screen has none to spare while the consent banner is up. */
+      padding-block: 0.75rem;
+    }
+    .sv-title {
+      /* Two lines either way at these widths — 28px just makes them shorter lines. */
+      font-size: 1.75rem;
+    }
+  }
+
+  /* ── text fields ─────────────────────────────────────────────────────── */
+  #survey-form textarea,
+  #survey-form input[type="email"],
+  .sv-other {
+    width: 100%;
+    padding: 0.7rem 0.8rem;
+    font: inherit;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-raised);
+    color: inherit;
+  }
+  #survey-form textarea:focus,
+  #survey-form input[type="email"]:focus,
+  .sv-other:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .sv-other {
+    margin-top: 0.7rem;
+  }
+  .sv-consent {
+    margin-top: 1rem;
+    /* Three lines of consent text: centring the box against the block leaves it floating
+       beside the middle sentence rather than beside the start of the statement. */
+    align-items: flex-start;
+  }
+  .sv-consent .sv-box {
+    margin-top: 0.1rem;
+  }
+
+  /* ── nav row / back / hints ──────────────────────────────────────────── */
+  .sv-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-top: 1.6rem;
+  }
+  .sv-hint {
+    font-size: 0.75rem;
+    color: var(--faint);
+  }
+  @media (pointer: coarse) {
+    /* Keyboard hints are noise on a phone. */
+    .sv-hint {
+      display: none;
+    }
+
+    /* ── the fix for the 12 August collapse ────────────────────────────────────────
+       Twelve options cannot fit a 694px phone — twelve rows at the minimum tap target is
+       already 576px before the heading. So the button stops trying to fit and pins itself to
+       the bottom instead. Measured on the live page before this: "Dalje" sat 349–613px below
+       the fold on every device in the traffic, and 38 of 41 visitors left without producing a
+       single event. Nothing on screen told them an action existed, or that anything was
+       below.
+
+       Pinned, not merely visible: it also removes the scroll the respondent would otherwise
+       have to complete before they could act at all. */
+    .sv-nav {
+      position: sticky;
+      /* ⚠️ NOT `bottom: 0`. The consent banner is `position: fixed` at the bottom and eats
+         222–256px — a third of a 320×694 phone. Pinned at 0 the button renders *underneath* it:
+         `elementFromPoint` at the button's own centre returned `consent-btn`, so Dalje was not
+         merely hidden, it was unclickable. `--consent-h` is already maintained by the consent
+         script (0 once the banner is answered); it just was not being used here. */
+      bottom: var(--consent-h, 0px);
+      margin-top: 1rem;
+      padding-block: 0.75rem;
+      /* The options must not appear to slide *under* a floating button — they scroll behind a
+         surface that reads as the bottom edge of the screen. */
+      background: linear-gradient(to bottom, transparent, var(--bg) 22%);
+    }
+    /* Room for the pinned bar so the last option is never trapped underneath it. */
+    .sv-step {
+      padding-bottom: 0.5rem;
+    }
+  }
+  .sv-backbtn {
+    position: absolute;
+    top: 0.5rem;
+    left: var(--gutter);
+    border: 0;
+    background: none;
+    padding: 0.35rem 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .sv-backbtn:hover {
+    color: var(--ink);
+  }
+
+  /* Off-screen rather than display:none — some bots skip hidden inputs, and this one only
+     works if they can find it. */
+  .sv-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .sv-privacy {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 1.1rem;
+  }
+  /* One color only: the site has no dark theme — the porcelain background stays light in
+     every OS mode, so a prefers-color-scheme override here renders pale pink on white. */
+  .sv-error {
+    color: #b3261e;
+    font-weight: 500;
+    margin-top: 1rem;
+  }
+</style>

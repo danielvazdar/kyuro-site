@@ -1,0 +1,96 @@
+---
+/**
+ * One brand mark, inlined.
+ *
+ * The SVGs come from Simple Icons (CC0, no attribution required) and are stored in
+ * src/logos/ rather than fetched: the site has a strict no-external-request posture,
+ * and a logo wall that reaches out to a CDN would leak every visitor to it before the
+ * consent banner has been answered.
+ *
+ * Marks are drawn in `currentColor`, not brand colours — 26 brand palettes at once
+ * would fight the page, and a wall in one ink reads as a considered list rather than a
+ * pile of badges. Colour arrives on hover, from the accent.
+ *
+ * ⚖️ These are third-party trademarks shown to state which systems Kyuro connects to.
+ * That is nominative use; it does not imply partnership or endorsement, and no mark is
+ * recoloured into Kyuro's palette or altered in shape.
+ */
+interface Props {
+  /** Filename in src/logos/, without the extension. Absent → monogram. */
+  logo?: string;
+  /** The product name, used for the monogram and as the accessible label. */
+  name: string;
+}
+
+const { logo, name } = Astro.props;
+
+const SVGS = import.meta.glob<string>("../logos/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+// Four products publish no reusable SVG mark, so their own site icon is used as a
+// raster instead (Daniel, 2026-08-05: "take them from web, don't care"). A raster
+// keeps its brand colour — it cannot be recoloured to currentColor the way a path can.
+const RASTERS = import.meta.glob<string>("../logos/*.png", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
+
+const svg = logo ? SVGS[`../logos/${logo}.svg`] : undefined;
+const raster = logo && !svg ? RASTERS[`../logos/${logo}.png`] : undefined;
+
+// Not every product has a freely reusable mark — ChatGPT, Attio, Pipedrive, Apify,
+// Instantly and Apollo have none. A monogram is the honest fallback: it never pretends
+// to be a logo, and the name sits underneath it either way.
+const letters = name.replace(/[^\p{L}]/gu, "");
+const monogram = letters.slice(0, 2);
+---
+
+{
+  svg ? (
+    <span class="plogo" set:html={svg} />
+  ) : raster ? (
+    <img class="plogo plogo-raster" src={raster} alt="" width="30" height="30" loading="lazy" decoding="async" />
+  ) : (
+    <span class="plogo plogo-mono" aria-hidden="true">
+      {monogram}
+    </span>
+  )
+}
+
+<style>
+  .plogo {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    color: var(--ink);
+    transition: color 0.18s ease;
+  }
+
+  .plogo :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Raster marks keep their own colours; the hover recolour below cannot reach them,
+     which is the honest consequence of a logo that only exists as a picture. */
+  .plogo-raster {
+    object-fit: contain;
+    border-radius: 5px;
+  }
+
+  .plogo-mono {
+    font-family: var(--font-display);
+    font-stretch: 118%;
+    font-weight: 640;
+    font-size: 0.82rem;
+    letter-spacing: -0.01em;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    color: var(--muted);
+  }
+</style>

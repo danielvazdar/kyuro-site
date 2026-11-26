@@ -1,0 +1,17 @@
+---
+// Croatian connection pages at /hr/povezivanje/<slug>/ — built only from content/connections/hr/.
+// No English counterpart exists yet, which is why ConnectionDetail passes alternate={false}:
+// advertising an English URL that 404s is worse than offering no switch.
+import { getCollection } from "astro:content";
+import ConnectionDetail from "../../../components/ConnectionDetail.astro";
+import { isEntryFor, entrySlug } from "../../../i18n";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("connections", (entry) => isEntryFor(entry.id, "hr"));
+  return entries.map((entry) => ({ params: { slug: entrySlug(entry.id) }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+---
+
+<ConnectionDetail entry={entry} />

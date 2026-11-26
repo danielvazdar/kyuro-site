@@ -1,0 +1,204 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE, SECURITY_REVIEW, SECURITY_CONTACT } from "../config";
+import { path } from "../i18n";
+
+/**
+ * ⚠ DRAFT — Daniel reviews before deploy. English twin of /security; keep the two in step.
+ * Every sentence is a promise; `/code-audit` layer 13 checks them. Dates come from
+ * SECURITY_REVIEW in config.ts.
+ */
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+const mailto = `mailto:${SECURITY_CONTACT.email}?subject=${encodeURIComponent(SECURITY_CONTACT.subject)}`;
+
+const layers = [
+  ["Code correctness", "logic bugs, silent failures, tests"],
+  ["Authentication", "passwords, sessions, two-factor login, brute-force protection"],
+  ["Authorization", "who may see and change what; nobody sees another customer's data"],
+  ["Input handling", "checking everything that comes in: forms, files, webhooks"],
+  ["Database", "structure, constraints, transactions, exposure to the internet"],
+  ["Secrets & configuration", "keys and passwords never in code, logs or the browser"],
+  ["Dependencies", "known vulnerabilities in the packages and images we use"],
+  ["Hosting & network", "patches, firewall, key-only access, TLS, security headers"],
+  ["Deployment", "only reviewed code that passed its checks reaches production"],
+  ["Monitoring & alerting", "an outage is noticed by something outside, not by luck"],
+  ["Backup & recovery", "backups exist and a restore has actually been done"],
+  ["Load & cost", "rate limits, data growth, spending on outside services"],
+  ["Privacy & incidents", "list of processors, data deletion, incident plan"],
+];
+---
+
+<Base
+  title="Security — Kyuro"
+  description="How Kyuro protects data: encryption, a 13-layer audit, penetration testing, an incident response plan, where data is stored and how to report a security issue."
+>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">Security</span>
+        <h1 class="display">How we keep data safe, and how we check.</h1>
+        <p class="lede">
+          The safest data is data you never have to send anyone. That's why most of what we
+          build runs on your side, in your software and on your computers. When something does
+          run on a server, it goes through the review described on this page before handover.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap prose">
+        <h2>Short answers</h2>
+
+        <h3>Do you encrypt data in transit and at rest?</h3>
+        <p>
+          <strong>In transit: always.</strong> All traffic to our sites and servers uses HTTPS
+          (TLS 1.2 or 1.3), and browsers are told to never connect without it (HSTS). We log in
+          to servers with cryptographic keys only; password login is disabled.
+        </p>
+        <p>
+          <strong>At rest:</strong> our email (Proton), CRM (Attio) and email delivery service
+          (Brevo) encrypt stored data. On our own server, data is protected by key-only access,
+          a firewall and per-application permissions, and nightly backups are encrypted and kept on
+          a separate server.
+        </p>
+
+        <h3>Do you run vulnerability scans?</h3>
+        <p>
+          Yes, at two levels. <strong>Automatically, on every code change:</strong> tests, a build
+          and a scan of the entire code history for accidentally committed passwords and keys. A
+          change that fails doesn't reach production. <strong>Periodically, by hand:</strong> the
+          13-layer audit below, before any new system goes live, after major changes and at least
+          once a year.
+        </p>
+
+        <h3>When was your last penetration test?</h3>
+        {
+          SECURITY_REVIEW.lastPentest ? (
+            <p>
+              Our last penetration test was completed on{" "}
+              <strong>{fmt(SECURITY_REVIEW.lastPentest)}</strong>
+              {SECURITY_REVIEW.lastAudit && (
+                <>, with the follow-up audit on {fmt(SECURITY_REVIEW.lastAudit)}</>
+              )}
+              . A summary of the results is available on request.
+            </p>
+          ) : (
+            <p>
+              The first full cycle (audit, penetration test, fixes, re-audit) of our own systems
+              runs in <strong>{SECURITY_REVIEW.firstCyclePlanned.en}</strong>. We'll publish the
+              date and a summary here when it's done.
+            </p>
+          )
+        }
+        <p>
+          We run the test ourselves, with automated testing tools. It is not an independent test
+          by an outside firm. If your business or a tender requires one, we work with the firm
+          you choose and give them everything they need.
+        </p>
+
+        <h3>Do you have an incident response plan?</h3>
+        <p>Yes, a written one. In short, when something goes wrong we:</p>
+        <ol>
+          <li><strong>Stop the damage</strong>: cut access, rotate keys and passwords.</li>
+          <li>
+            <strong>Tell you within 24 hours</strong> of finding out, if your data is involved,
+            including what we know and what we don't know yet.
+          </li>
+          <li>
+            <strong>Report to the authority</strong> (Croatia's AZOP) within the legal 72 hours
+            where we are the controller, and give you everything you need for your own report
+            where you are.
+          </li>
+          <li><strong>Fix the cause</strong> and check that the fix holds.</li>
+          <li>
+            <strong>Send a written report</strong>: what happened, why, and what we changed so it
+            doesn't happen again.
+          </li>
+        </ol>
+
+        <h3>Where is data stored?</h3>
+        <ul>
+          <li>
+            <strong>Systems we build for you</strong> normally run on your side: your computers,
+            your software or your server. That's where the data stays.
+          </li>
+          <li>
+            <strong>Our server</strong> is with Hostinger, in a data centre in Frankfurt, Germany
+            (EU).
+          </li>
+          <li>
+            <strong>Outside services</strong> we use, and where they are, are listed on our{" "}
+            <a href={path("/privacy/", "en")}>Privacy</a> page. Some are in the US; transfers to them rely
+            on the EU–US Data Privacy Framework and standard contractual clauses.
+          </li>
+        </ul>
+        <p>
+          When a system we build processes your customers' personal data on our side, we sign a
+          data processing agreement before work starts, based on the European Commission's
+          official clauses.
+        </p>
+
+        <h2>How we check: audit, test, re-audit</h2>
+        <p>
+          Every system that runs on a server or is reachable from the internet, ours and the
+          ones we build for you, goes through the same process:
+        </p>
+        <ol>
+          <li>
+            <strong>Inventory.</strong> Everything that exists: addresses, servers, databases,
+            outside services, and which personal data sits where. What isn't listed can't be
+            checked.
+          </li>
+          <li>
+            <strong>13-layer audit.</strong> Each layer is scored 0 to 3, with evidence. No
+            evidence means a score of 0.
+          </li>
+          <li><strong>Fixes</strong> for everything serious, before the next step.</li>
+          <li>
+            <strong>Penetration test.</strong> We attack exactly what the audit says is safe, so
+            it's proven rather than assumed.
+          </li>
+          <li>
+            <strong>Fixes and a re-audit.</strong> The same 13 layers, with scores before and
+            after.
+          </li>
+        </ol>
+        <p>
+          The result is two documents: the <strong>audit scorecard</strong> and the
+          <strong>penetration test report</strong>. For systems we build for you, you get both
+          at handover.
+        </p>
+
+        <h3>The 13 layers</h3>
+        <ol>
+          {layers.map(([name, what]) => (
+            <li><strong>{name}</strong> — {what}</li>
+          ))}
+        </ol>
+
+        <h2 id="report">Report a security issue</h2>
+        <p>
+          If you think you've found a vulnerability, or suspect an incident in our systems or in
+          a system we built, write to <a href={mailto}>{SECURITY_CONTACT.email}</a> with the
+          subject "{SECURITY_CONTACT.subject}". If it's urgent, also call{" "}
+          <a href={SITE.phoneHref}>{SITE.phoneDisplay}</a>.
+        </p>
+        <p>Tell us what you saw, where, and how to reproduce it. We commit to:</p>
+        <ul>
+          <li>confirm we received it by the next working day,</li>
+          <li>keep you posted until it's resolved,</li>
+          <li>
+            take no legal action against anyone who reports in good faith, accesses no more data
+            than needed to show the problem, and doesn't publish it before we've fixed it.
+          </li>
+        </ul>
+        <p>
+          Please don't run load tests, and don't access or change other people's data. The same
+          contact is in our <a href="/.well-known/security.txt">security.txt</a>.
+        </p>
+      </div>
+    </section>
+  </main>
+</Base>

@@ -1,0 +1,136 @@
+---
+/**
+ * /povezivanje/ — the index of the pair pages, grouped by destination program.
+ *
+ * This is the shape of the nav block Daniel picked (HighLevel's "HIGHLEVEL VS" column):
+ * a scannable list where every line is a page of its own. The difference is whose name is
+ * in the title — nobody searches "Kyuro vs", so each line leads with the programs instead.
+ */
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import { SITE, callUrl } from "../config";
+import { getLang, useCopy, path, isEntryFor, entrySlug } from "../i18n";
+import { breadcrumbNode } from "../schema";
+
+const lang = getLang(Astro.url);
+const t = useCopy(lang);
+
+const entries = (await getCollection("connections", (e) => isEntryFor(e.id, lang))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+// Grouped by destination, in first-appearance order, so the list reads the way the
+// `order` field was written rather than alphabetically by accident.
+const groups: { key: string; to: string; items: typeof entries }[] = [];
+for (const entry of entries) {
+  const found = groups.find((g) => g.key === entry.data.groupKey);
+  if (found) found.items.push(entry);
+  else groups.push({ key: entry.data.groupKey, to: entry.data.to, items: [entry] });
+}
+
+const schema = [
+  breadcrumbNode([
+    { name: SITE.name, href: path("/", lang) },
+    { name: t.connectionPage.hubHeading, href: Astro.url.pathname },
+  ]),
+];
+---
+
+<Base
+  title={t.connectionPage.hubMetaTitle}
+  description={t.connectionPage.hubMetaDescription}
+  alternate={false}
+  schema={schema}
+>
+  <main>
+    <header class="page-head">
+      <div class="wrap">
+        <span class="eyebrow">{t.connectionPage.kicker}</span>
+        <h1 class="display">{t.connectionPage.hubHeading}</h1>
+        <p class="lede">{t.connectionPage.hubIntro}</p>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="connhub-groups">
+          {
+            groups.map((group) => (
+              <div class="connhub-group">
+                <h2>
+                  <span class="connhub-label">{t.connectionPage.groupLabel}</span>
+                  {group.to}
+                </h2>
+                <ul>
+                  {group.items.map((entry) => (
+                    <li>
+                      <a href={`${path("/povezivanje/", lang)}${entrySlug(entry.id)}/`}>
+                        {entry.data.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2>{t.connectionPage.hubHeading}</h2>
+        <p>{t.connectionPage.hubIntro}</p>
+        <a class="btn btn-primary" href={callUrl(lang)}>{t.connectionPage.ctaPrimary}</a>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .connhub-groups {
+    display: grid;
+    gap: 2.4rem;
+  }
+
+  @media (min-width: 720px) {
+    .connhub-groups {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2.8rem 3rem;
+    }
+  }
+
+  @media (min-width: 1080px) {
+    .connhub-groups {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .connhub-group h2 {
+    font-size: 1.15rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .connhub-label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .connhub-group ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .connhub-group a {
+    display: block;
+    line-height: 1.35;
+  }
+</style>
